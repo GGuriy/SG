@@ -161,7 +161,7 @@ html, body {
 .panel-header h2 { margin: 0; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
 .avail-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .avail-chip {
-  display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
+  display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 3px 6px; padding: 6px 10px;
   border-radius: 8px; background: var(--avail-bg); border: 1px solid var(--avail-border); color: var(--avail-text);
   font-size: 13px; cursor: pointer; font-family: inherit; text-align: left;
 }
@@ -335,9 +335,11 @@ html, body {
 
   .topbar { padding: 10px 12px; gap: 8px; }
   .topbar-left { width: 100%; justify-content: space-between; }
-  .topbar-actions { width: 100%; }
+  .topbar-actions { width: 100%; flex-wrap: nowrap; gap: 6px; }
   .topbar-actions #btnAddAvail,
-  .topbar-actions #btnAddShoot { flex: 1; }
+  .topbar-actions #btnAddShoot { flex: 1; min-width: 0; padding: 8px 8px; font-size: 13px; }
+  .topbar-actions .btn-icon { flex-shrink: 0; }
+  .avail-chip { width: 100%; }
 
   .tabs { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); }
   .tab { padding: 8px 6px; font-size: 14px; }
