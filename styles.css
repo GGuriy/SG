@@ -147,9 +147,9 @@ html, body {
   height: 34px; border: 1px solid var(--border); border-radius: 8px; padding: 0 8px;
   font-family: inherit; font-size: 14px; font-weight: 600; background: var(--surface-2); color: var(--text);
 }
-.day-human-label { font-weight: 600; color: var(--text); font-size: 14px; text-transform: capitalize; }
+.day-human-label { font-weight: 600; color: var(--text); font-size: 14px; }
 .day-stats { font-size: 13px; color: var(--text-muted); font-weight: 500; }
-.month-title { margin: 0 0 0 8px; font-size: 17px; font-weight: 700; text-transform: capitalize; }
+.month-title { margin: 0 0 0 8px; font-size: 17px; font-weight: 700; }
 .view-switch { display: flex; gap: 6px; }
 
 /* Availability Panel */

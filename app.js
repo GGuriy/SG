@@ -374,7 +374,7 @@
   function populatePersonFilter() {
     const prev = el.personFilter.value;
     const all = state.staff.all || [];
-    el.personFilter.innerHTML = '<option value="">Все сотрудники</option>' +
+    el.personFilter.innerHTML = '<option value="">Сотрудник: все</option>' +
       all.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
     el.personFilter.value = all.includes(prev) ? prev : '';
   }
@@ -495,7 +495,8 @@
 
   function renderMonth() {
     const monthDate = new Date(state.selectedYear, state.selectedMonth, 1);
-    el.monthLabel.textContent = monthDate.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
+    const rawMonth = monthDate.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
+    el.monthLabel.textContent = rawMonth.charAt(0).toUpperCase() + rawMonth.slice(1);
 
     const shoots = getFilteredShoots();
 
@@ -926,7 +927,8 @@
   function formatHumanDate(iso) {
     const d = isoToDateObj(iso);
     if (!d) return '';
-    return d.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
+    const s = d.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
+    return s.charAt(0).toUpperCase() + s.slice(1);
   }
 
   function getPeriodRuDates(baseIso, period) {
@@ -975,10 +977,11 @@
   }
 
   function guessRole(name) {
-    if (state.staff.operators.includes(name)) return 'Оператор';
-    if (state.staff.correspondents.includes(name)) return 'Корреспондент';
-    if (state.staff.producers.includes(name)) return 'Продюсер';
-    return 'Оператор';
+    const roles = [];
+    if (state.staff.operators.includes(name)) roles.push('Оператор');
+    if (state.staff.correspondents.includes(name)) roles.push('Корреспондент');
+    if (state.staff.producers.includes(name)) roles.push('Продюсер');
+    return roles.length ? roles.join(' / ') : 'Оператор';
   }
 
   function statusCardClass(status) {
