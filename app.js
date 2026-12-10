@@ -5,26 +5,8 @@
   const STORAGE_API_KEY = 'shoot_schedule_api_url';
   const STORAGE_SHEET_KEY = 'shoot_schedule_sheet_url';
   const STORAGE_THEME_KEY = 'shoot_schedule_theme';
-
-  const DEMO_DATA = {
-    updatedAt: new Date().toISOString(),
-    staff: {
-      operators: ['Голубев Юрий', 'Желудков Никита', 'Зверев Геннадий', 'Казак Андрей', 'Казак Олег', 'Ульянов Александр', 'Усачёв Иван'],
-      correspondents: ['Алексеева Екатерина', 'Говорун Софья', 'Дикхауф Ксения', 'Костицына Дарина', 'Спиридонова Вероника', 'Столяр Светлана'],
-      producers: ['Григоренко Владислава', 'Картавцев Андрей', 'Мальсагова Асет', 'Томилина Анна', 'Трофимов Максим', 'Ферапонтова Светлана', 'Алексеева Екатерина'],
-      all: ['Алексеева Екатерина', 'Говорун Софья', 'Голубев Юрий', 'Григоренко Владислава', 'Дикхауф Ксения', 'Желудков Никита', 'Зверев Геннадий', 'Казак Андрей', 'Казак Олег', 'Картавцев Андрей', 'Костицына Дарина', 'Мальсагова Асет', 'Спиридонова Вероника', 'Столяр Светлана', 'Томилина Анна', 'Трофимов Максим', 'Ульянов Александр', 'Усачёв Иван', 'Ферапонтова Светлана']
-    },
-    shoots: [
-      { id: 'demo_1', date: todayRu(0), time: '11:00', status: 'В процессе', title: 'Заседание комиссии НГСД по БиС', area: 'Норильск', operator: 'Казак Олег', correspondent: 'Алексеева Екатерина', producer: 'Григоренко Владислава', contact: '', notes: '' },
-      { id: 'demo_2', date: todayRu(0), time: '16:00', status: 'В процессе', title: 'Съёмка многодетной семьи для сюжета про подарки новорождённым', area: 'Норильск', operator: 'Казак Андрей', correspondent: 'Алексеева Екатерина', producer: 'Алексеева Екатерина', contact: '', notes: 'Адрес: Талнахская, д. 10А' },
-      { id: 'demo_3', date: todayRu(0), time: '', status: 'В процессе', title: '"Правила Холода". КЦЗ', area: 'Норильск', operator: 'Желудков Никита, Ульянов Александр', correspondent: '', producer: '', contact: '', notes: 'Адрес: Медный завод или Z-clinic на Севастопольской' },
-      { id: 'demo_4', date: todayRu(1), time: '10:00', status: 'В процессе', title: 'Открытие ледового городка (пример)', area: 'Талнах', operator: 'Голубев Юрий', correspondent: 'Говорун Софья', producer: 'Мальсагова Асет', contact: '+7 913 000 00 00', notes: 'Взять петли и запасной аккумулятор' }
-    ],
-    availability: [
-      { id: 'demo_av1', date: todayRu(0), person: 'Костицына Дарина', role: 'Корреспондент', comment: 'Выходной' },
-      { id: 'demo_av2', date: todayRu(0), person: 'Голубев Юрий', role: 'Оператор', comment: 'До 16:30 (за переработку)' }
-    ]
-  };
+  const STORAGE_TOKEN_KEY = 'shoot_schedule_token_v1';
+  const STORAGE_USER_KEY = 'shoot_schedule_user_v1';
 
   const state = {
     tab: 'day',
@@ -40,7 +22,7 @@
     shoots: [],
     availability: [],
     staff: { operators: [], correspondents: [], producers: [], all: [] },
-    isDemo: true,
+    user: null,
     syncing: false
   };
 
@@ -58,8 +40,10 @@
 
   function cacheDom() {
     const ids = [
-      'syncBadge', 'sheetLink', 'btnAddAvail', 'btnAddShoot', 'btnTheme', 'btnSettings',
-      'setupBanner', 'btnOpenSettingsFromBanner', 'searchInput', 'personFilter', 'areaFilter', 'btnRefresh',
+      'authScreen', 'appShell', 'loginForm', 'loginInput', 'passwordInput', 'loginError', 'btnLoginSubmit',
+      'authNoApi', 'btnAuthSettings', 'btnAuthTheme',
+      'userBadge', 'syncBadge', 'sheetLink', 'btnAddAvail', 'btnAddShoot', 'btnTheme', 'btnLogout', 'btnSettings',
+      'btnMyShoots', 'searchInput', 'personFilter', 'areaFilter', 'btnRefresh',
       'btnPrevDay', 'btnToday', 'btnTomorrow', 'btnNextDay', 'dayPicker', 'dayHumanLabel', 'dayStats',
       'btnAddAvailDay', 'dayAvailList', 'dayShootsList',
       'btnPrevMonth', 'btnThisMonth', 'btnNextMonth', 'monthLabel', 'btnMonthGrid', 'btnMonthList',
@@ -81,13 +65,28 @@
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
 
+    // Auth
+    el.loginForm.addEventListener('submit', handleLogin);
+    el.btnLogout.addEventListener('click', handleLogout);
+    el.btnAuthSettings.addEventListener('click', openSettingsModal);
+    el.btnAuthTheme.addEventListener('click', toggleTheme);
+
     // Global filters
+    el.btnMyShoots.addEventListener('click', () => {
+      if (!state.user || !state.user.name) return;
+      const isMine = state.personFilter === state.user.name;
+      state.personFilter = isMine ? '' : state.user.name;
+      el.personFilter.value = state.personFilter;
+      el.btnMyShoots.classList.toggle('active', !isMine);
+      renderActiveView();
+    });
     el.searchInput.addEventListener('input', e => {
       state.search = e.target.value.trim().toLowerCase();
       renderActiveView();
     });
     el.personFilter.addEventListener('change', e => {
       state.personFilter = e.target.value;
+      el.btnMyShoots.classList.toggle('active', Boolean(state.user && state.personFilter === state.user.name));
       renderActiveView();
     });
     el.areaFilter.addEventListener('change', e => {
@@ -149,12 +148,8 @@
     el.btnAddAvailDay.addEventListener('click', () => openAvailModal(null, state.selectedDateIso));
 
     // Theme & Settings
-    el.btnTheme.addEventListener('click', () => {
-      const current = document.documentElement.getAttribute('data-theme') || 'dark';
-      applyTheme(current === 'dark' ? 'light' : 'dark');
-    });
+    el.btnTheme.addEventListener('click', toggleTheme);
     el.btnSettings.addEventListener('click', openSettingsModal);
-    el.btnOpenSettingsFromBanner.addEventListener('click', openSettingsModal);
     el.settingsForm.addEventListener('submit', saveSettings);
     el.btnClearLocalApi.addEventListener('click', () => {
       localStorage.removeItem(STORAGE_API_KEY);
@@ -218,46 +213,159 @@
     }
   }
 
+  function getToken() {
+    return (localStorage.getItem(STORAGE_TOKEN_KEY) || '').trim();
+  }
+
+  function showAuthScreen(errorMsg) {
+    el.appShell.classList.add('hidden');
+    el.authScreen.classList.remove('hidden');
+    el.authNoApi.classList.toggle('hidden', Boolean(getApiUrl()));
+    if (errorMsg) {
+      el.loginError.textContent = errorMsg;
+      el.loginError.classList.remove('hidden');
+    } else {
+      el.loginError.classList.add('hidden');
+    }
+  }
+
+  function showAppShell() {
+    el.authScreen.classList.add('hidden');
+    el.appShell.classList.remove('hidden');
+    if (state.user && state.user.name) {
+      el.userBadge.textContent = state.user.name;
+      el.userBadge.classList.remove('hidden');
+    } else {
+      el.userBadge.classList.add('hidden');
+    }
+  }
+
+  function clearAuthAndShowLogin(message) {
+    localStorage.removeItem(STORAGE_TOKEN_KEY);
+    localStorage.removeItem(STORAGE_USER_KEY);
+    localStorage.removeItem(STORAGE_CACHE_KEY);
+    state.user = null;
+    state.shoots = [];
+    state.availability = [];
+    state.staff = { operators: [], correspondents: [], producers: [], all: [] };
+    showAuthScreen(message || '');
+  }
+
+  async function handleLogin(e) {
+    e.preventDefault();
+    const apiUrl = getApiUrl();
+    if (!apiUrl) {
+      showAuthScreen('Сначала подключите URL таблицы (кнопка ⚙ ниже).');
+      return;
+    }
+
+    const login = el.loginInput.value.trim();
+    const password = el.passwordInput.value;
+    if (!login || !password) return;
+
+    el.loginError.classList.add('hidden');
+    el.btnLoginSubmit.disabled = true;
+    el.btnLoginSubmit.textContent = 'Вход...';
+
+    try {
+      const res = await fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'login', login, password })
+      });
+      const data = await res.json();
+      if (!data.ok || !data.token) {
+        throw new Error(data.error || 'Неверный логин или пароль');
+      }
+
+      localStorage.setItem(STORAGE_TOKEN_KEY, data.token);
+      if (data.user) {
+        state.user = data.user;
+        localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(data.user));
+      }
+      el.passwordInput.value = '';
+      applySnapshot(data);
+      saveCache(data);
+      showAppShell();
+      el.dayPicker.value = state.selectedDateIso;
+      renderAll();
+      setSyncStatus('online', 'Синхронизировано');
+    } catch (err) {
+      showAuthScreen(err.message || 'Ошибка входа');
+    } finally {
+      el.btnLoginSubmit.disabled = false;
+      el.btnLoginSubmit.textContent = 'Войти';
+    }
+  }
+
+  async function handleLogout() {
+    const apiUrl = getApiUrl();
+    const token = getToken();
+    clearAuthAndShowLogin('');
+    if (apiUrl && token) {
+      try {
+        await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'logout', token })
+        });
+      } catch (_) {}
+    }
+  }
+
   function loadInitialData() {
     const apiUrl = getApiUrl();
-    state.isDemo = !apiUrl;
-    el.setupBanner.classList.toggle('hidden', !state.isDemo);
+    const token = getToken();
 
-    // 1. Instant render from localStorage cache
+    if (!apiUrl || !token) {
+      showAuthScreen('');
+      return;
+    }
+
+    try {
+      const savedUser = localStorage.getItem(STORAGE_USER_KEY);
+      if (savedUser) state.user = JSON.parse(savedUser);
+    } catch (_) {}
+
+    showAppShell();
+
+    // Instant render from localStorage cache ONLY when authenticated
     try {
       const cached = localStorage.getItem(STORAGE_CACHE_KEY);
-      if (cached) {
-        applySnapshot(JSON.parse(cached));
-      } else {
-        applySnapshot(DEMO_DATA);
-      }
-    } catch (_) {
-      applySnapshot(DEMO_DATA);
-    }
+      if (cached) applySnapshot(JSON.parse(cached));
+    } catch (_) {}
 
     el.dayPicker.value = state.selectedDateIso;
     renderAll();
-
-    // 2. Background sync if API URL is set
-    if (apiUrl) {
-      fetchRemoteData(false);
-    } else {
-      setSyncStatus('demo', 'Демо-режим');
-    }
+    fetchRemoteData(false);
   }
 
   async function fetchRemoteData(showNotification) {
     const apiUrl = getApiUrl();
-    if (!apiUrl) {
-      setSyncStatus('demo', 'Демо-режим');
+    const token = getToken();
+    if (!apiUrl || !token) {
+      clearAuthAndShowLogin('');
       return;
     }
 
     setSyncStatus('syncing', 'Обновление...');
     try {
-      const res = await fetch(apiUrl, { method: 'GET', cache: 'no-store' });
+      const res = await fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'getSnapshot', token })
+      });
       const data = await res.json();
+      if (data.unauthorized) {
+        clearAuthAndShowLogin(data.error || 'Сессия истекла, войдите снова');
+        return;
+      }
       if (!data.ok) throw new Error(data.error || 'Ошибка API');
+      if (data.user) {
+        state.user = data.user;
+        localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(data.user));
+        showAppShell();
+      }
       applySnapshot(data);
       saveCache(data);
       renderAll();
@@ -272,13 +380,10 @@
 
   async function postApi(action, payload) {
     const apiUrl = getApiUrl();
-    if (!apiUrl) {
-      // Demo mode local mutation
-      mutateLocalDemo(action, payload);
-      const snap = { updatedAt: new Date().toISOString(), shoots: state.shoots, availability: state.availability, staff: state.staff };
-      saveCache(snap);
-      renderAll();
-      return true;
+    const token = getToken();
+    if (!apiUrl || !token) {
+      clearAuthAndShowLogin('Требуется вход');
+      return false;
     }
 
     setSyncStatus('syncing', 'Сохранение...');
@@ -286,9 +391,13 @@
       const res = await fetch(apiUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(Object.assign({ action: action }, payload))
+        body: JSON.stringify(Object.assign({ action: action, token: token }, payload))
       });
       const data = await res.json();
+      if (data.unauthorized) {
+        clearAuthAndShowLogin(data.error || 'Сессия истекла, войдите снова');
+        return false;
+      }
       if (!data.ok) throw new Error(data.error || 'Ошибка сохранения');
       applySnapshot(data);
       saveCache(data);
@@ -300,25 +409,6 @@
       setSyncStatus('error', 'Ошибка сохранения');
       showToast('Ошибка: ' + err.message);
       return false;
-    }
-  }
-
-  function mutateLocalDemo(action, payload) {
-    if (action === 'addShoot') {
-      const d = Object.assign({ id: 'sh_' + Date.now() }, payload.data);
-      state.shoots.push(d);
-    } else if (action === 'updateShoot') {
-      const idx = state.shoots.findIndex(s => s.id === payload.data.id);
-      if (idx >= 0) state.shoots[idx] = Object.assign({}, state.shoots[idx], payload.data);
-    } else if (action === 'deleteShoot') {
-      state.shoots = state.shoots.filter(s => s.id !== payload.id);
-    } else if (action === 'addAvailability') {
-      state.availability.push(Object.assign({ id: 'av_' + Date.now() }, payload.data));
-    } else if (action === 'updateAvailability') {
-      const idx = state.availability.findIndex(a => a.id === payload.data.id);
-      if (idx >= 0) state.availability[idx] = Object.assign({}, state.availability[idx], payload.data);
-    } else if (action === 'deleteAvailability') {
-      state.availability = state.availability.filter(a => a.id !== payload.id);
     }
   }
 
@@ -798,7 +888,11 @@
 
     const all = state.staff.all || [];
     el.fAvailPerson.innerHTML = all.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
-    if (isEdit && item.person) el.fAvailPerson.value = item.person;
+    if (isEdit && item.person) {
+      el.fAvailPerson.value = item.person;
+    } else if (!isEdit && state.user && state.user.name && all.includes(state.user.name)) {
+      el.fAvailPerson.value = state.user.name;
+    }
 
     el.fAvailRole.value = isEdit ? (item.role || guessRole(item.person)) : guessRole(el.fAvailPerson.value);
     el.fAvailComment.value = isEdit ? (item.comment || '') : '';
@@ -854,14 +948,20 @@
     showToast('Настройки сохранены');
   }
 
+  function toggleTheme() {
+    const current = document.documentElement.getAttribute('data-theme') || 'dark';
+    applyTheme(current === 'dark' ? 'light' : 'dark');
+  }
+
   function applyTheme(theme) {
     const t = theme === 'light' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', t);
     localStorage.setItem(STORAGE_THEME_KEY, t);
-    if (el.btnTheme) {
-      el.btnTheme.textContent = t === 'dark' ? '☀️' : '🌙';
-      el.btnTheme.title = t === 'dark' ? 'Светлая тема' : 'Тёмная тема';
-    }
+    const icon = t === 'dark' ? '☀️' : '🌙';
+    const title = t === 'dark' ? 'Светлая тема' : 'Тёмная тема';
+    [el.btnTheme, el.btnAuthTheme].forEach(btn => {
+      if (btn) { btn.textContent = icon; btn.title = title; }
+    });
   }
 
   function openModal(id) { document.getElementById(id).classList.remove('hidden'); }

@@ -14,10 +14,42 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=4" />
+  <link rel="stylesheet" href="styles.css?v=5" />
 </head>
 <body>
-  <div class="app-shell">
+  <!-- AUTH SCREEN (blocks all data until logged in) -->
+  <section id="authScreen" class="auth-screen">
+    <div class="auth-card">
+      <div class="auth-head">
+        <div class="brand">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <h1>Расписание съёмок</h1>
+        </div>
+        <button id="btnAuthTheme" class="btn btn-icon" type="button" title="Сменить тему" aria-label="Сменить тему">☀️</button>
+      </div>
+      <p class="auth-sub">Войдите в свой профиль, чтобы посмотреть или изменить расписание</p>
+
+      <form id="loginForm" class="auth-form">
+        <label class="field">
+          <span>Логин или ФИО</span>
+          <input id="loginInput" type="text" required autocomplete="username" placeholder="Например: golubev или Голубев Юрий" />
+        </label>
+        <label class="field">
+          <span>Пароль / PIN</span>
+          <input id="passwordInput" type="password" required autocomplete="current-password" placeholder="••••" />
+        </label>
+        <div id="loginError" class="conflict-box hidden"></div>
+        <button id="btnLoginSubmit" class="btn btn-primary auth-submit" type="submit">Войти</button>
+      </form>
+
+      <div id="authNoApi" class="auth-footer hidden">
+        <span>URL таблицы ещё не подключён.</span>
+        <button id="btnAuthSettings" class="btn btn-ghost btn-sm" type="button">⚙ Настроить</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="appShell" class="app-shell hidden">
     <!-- Top Header -->
     <header class="topbar">
       <div class="topbar-left">
@@ -25,7 +57,8 @@
           <span class="brand-dot" aria-hidden="true"></span>
           <h1>Съёмки</h1>
         </div>
-        <span id="syncBadge" class="sync-badge sync-demo" title="Статус синхронизации">Демо-режим</span>
+        <span id="userBadge" class="user-badge hidden"></span>
+        <span id="syncBadge" class="sync-badge sync-online" title="Статус синхронизации">Синхронизировано</span>
       </div>
 
       <div class="topbar-actions">
@@ -33,15 +66,10 @@
         <button id="btnAddAvail" class="btn btn-secondary" type="button">+ Занятость</button>
         <button id="btnAddShoot" class="btn btn-primary" type="button">+ Съёмка</button>
         <button id="btnTheme" class="btn btn-icon" type="button" title="Сменить тему" aria-label="Сменить тему">☀️</button>
+        <button id="btnLogout" class="btn btn-icon" type="button" title="Выйти из профиля" aria-label="Выйти">⎋</button>
         <button id="btnSettings" class="btn btn-icon" type="button" title="Настройки подключения" aria-label="Настройки">⚙</button>
       </div>
     </header>
-
-    <!-- Demo / Setup Banner -->
-    <div id="setupBanner" class="setup-banner hidden">
-      <span>Сейчас показаны тестовые данные. Подключите вашу Google Таблицу (вставьте URL Apps Script в настройках), чтобы всё сохранялось в реальную таблицу.</span>
-      <button id="btnOpenSettingsFromBanner" class="btn btn-sm btn-primary" type="button">Подключить</button>
-    </div>
 
     <!-- Main Navigation + Global Filters -->
     <section class="controls-bar">
@@ -52,6 +80,7 @@
       </nav>
 
       <div class="filters">
+        <button id="btnMyShoots" class="btn btn-secondary btn-sm" type="button">Мои съёмки</button>
         <div class="search-wrap">
           <input id="searchInput" type="search" placeholder="Поиск: тема, адрес, контакт..." autocomplete="off" />
         </div>
@@ -325,7 +354,7 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="config.js?v=4"></script>
-  <script src="app.js?v=4"></script>
+  <script src="config.js?v=5"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>

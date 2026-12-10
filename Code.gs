@@ -1,26 +1,24 @@
 /**
  * Расписание съёмок — Новостная редакция
- * Google Apps Script:
- * 1) JSON API (doGet / doPost) для быстрого сайта на GitHub Pages
- * 2) setupAndOptimizeSheet() — одноразовая оптимизация и причёсывание таблицы для работы на ПК
+ * Google Apps Script с закрытым доступом, личными профилями, хэшированием паролей и журналом истории.
  *
- * Как подключить:
- * 1. Откройте вашу Google Таблицу -> Расширения -> Apps Script.
- * 2. Вставьте весь этот код в Code.gs и сохраните (Ctrl+S).
- * 3. Выберите функцию setupAndOptimizeSheet сверху и нажмите «Выполнить» (дайте разрешения).
- * 4. Нажмите «Развернуть» -> «Новое развёртывание» -> Тип: «Веб-приложение»:
- *    - Выполнять от имени: Меня
- *    - У кого есть доступ: Все (Anyone)
- * 5. Скопируйте URL веб-приложения и вставьте его в config.js (или в настройки на сайте).
+ * ВАЖНО ПО БЕЗОПАСНОСТИ:
+ * В настройках доступа самой Google Таблицы («Настройки доступа») выберите «Доступ ограничен»
+ * (только вы и нужные сотрудники в конторе). Публичный доступ по ссылке НЕ нужен.
  */
 
 const SHEET_SHOOTS = 'Расписание съёмок';
 const SHEET_AVAIL = 'Занятость сотрудников';
 const SHEET_STAFF = 'Сотрудники';
-const SHEET_TODAY_VIEW = 'Просмотр по дате';
+const SHEET_ACCESS = 'Доступы';
+const SHEET_AUDIT = 'История';
 
 const STATUS_OPTIONS = ['В процессе', 'Выполнена', 'Перенесена', 'Отменена'];
 const AREA_OPTIONS = ['Норильск', 'Талнах', 'Кайеркан', 'Оганер', 'Дудинка', 'Другое'];
+
+const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 дней
+const MAX_LOGIN_ATTEMPTS = 5;
+const LOCKOUT_SECONDS = 900; // 15 минут
 
 // ============================================================================
 // WEB APP API (GitHub Pages <-> Google Sheets)
@@ -28,7 +26,13 @@ const AREA_OPTIONS = ['Норильск', 'Талнах', 'Кайеркан', '�
 
 function doGet(e) {
   try {
+    const token = e && e.parameter ? String(e.parameter.token || '').trim() : '';
+    const session = verifySession_(token);
+    if (!session) {
+      return jsonResponse_({ ok: false, unauthorized: true, error: 'Требуется вход в профиль' });
+    }
     const payload = buildSnapshot_();
+    payload.user = { login: session.login, name: session.name };
     return jsonResponse_(payload);
   } catch (err) {
     return jsonResponse_({ ok: false, error: err && err.message ? err.message : String(err) });
@@ -47,34 +51,56 @@ function doPost(e) {
       return jsonResponse_({ ok: false, error: 'Missing action' });
     }
 
+    // Публичные auth-действия
+    if (action === 'login') {
+      return jsonResponse_(handleLogin_(body.login, body.password));
+    }
+    if (action === 'logout') {
+      revokeSession_(body.token);
+      return jsonResponse_({ ok: true });
+    }
+
+    // Все остальные действия строго по токену сессии
+    const session = verifySession_(body.token);
+    if (!session) {
+      return jsonResponse_({ ok: false, unauthorized: true, error: 'Сессия истекла, войдите заново' });
+    }
+
+    if (action === 'getSnapshot') {
+      const snap = buildSnapshot_();
+      snap.user = { login: session.login, name: session.name };
+      return jsonResponse_(snap);
+    }
+
     let result = null;
     switch (action) {
       case 'addShoot':
-        result = addShoot_(body.data || {});
+        result = addShoot_(body.data || {}, session);
         break;
       case 'updateShoot':
-        result = updateShoot_(body.data || {});
+        result = updateShoot_(body.data || {}, session);
         break;
       case 'deleteShoot':
-        result = deleteById_(SHEET_SHOOTS, 11, body.id);
+        result = deleteShoot_(body.id, session);
         break;
       case 'addAvailability':
-        result = addAvailability_(body.data || {});
+        result = addAvailability_(body.data || {}, session);
         break;
       case 'updateAvailability':
-        result = updateAvailability_(body.data || {});
+        result = updateAvailability_(body.data || {}, session);
         break;
       case 'deleteAvailability':
-        result = deleteById_(SHEET_AVAIL, 5, body.id);
+        result = deleteAvailability_(body.id, session);
         break;
       case 'addStaff':
-        result = addStaff_(body.data || {});
+        result = addStaff_(body.data || {}, session);
         break;
       default:
         return jsonResponse_({ ok: false, error: 'Unknown action: ' + action });
     }
 
     const snapshot = buildSnapshot_();
+    snapshot.user = { login: session.login, name: session.name };
     snapshot.actionResult = result;
     return jsonResponse_(snapshot);
   } catch (err) {
@@ -91,6 +117,164 @@ function jsonResponse_(obj) {
 }
 
 // ============================================================================
+// AUTHENTICATION, HASHING & SESSIONS
+// ============================================================================
+
+function handleLogin_(loginInput, passwordInput) {
+  const login = String(loginInput || '').trim().toLowerCase();
+  const password = String(passwordInput || '');
+  if (!login || !password) {
+    return { ok: false, error: 'Введите логин и пароль' };
+  }
+
+  // Защита от перебора (rate limit)
+  const cache = CacheService.getScriptCache();
+  const failKey = 'fail_' + login;
+  const fails = Number(cache.get(failKey) || 0);
+  if (fails >= MAX_LOGIN_ATTEMPTS) {
+    return { ok: false, error: 'Слишком много неудачных попыток. Подождите 15 минут.' };
+  }
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const accessSheet = ss.getSheetByName(SHEET_ACCESS);
+  if (!accessSheet) {
+    return { ok: false, error: 'Лист "Доступы" не настроен. Запустите setupAndOptimizeSheet().' };
+  }
+
+  const lastRow = accessSheet.getLastRow();
+  if (lastRow < 2) {
+    return { ok: false, error: 'Нет ни одного пользователя в листе "Доступы"' };
+  }
+
+  const rows = accessSheet.getRange(2, 1, lastRow - 1, 5).getValues();
+  let matchedRow = -1;
+  let userRecord = null;
+
+  for (let i = 0; i < rows.length; i++) {
+    const rLogin = String(rows[i][0] || '').trim().toLowerCase();
+    const rName = String(rows[i][1] || '').trim();
+    if (rLogin === login || (rName && rName.toLowerCase() === login)) {
+      matchedRow = i + 2;
+      userRecord = {
+        login: rLogin || rName.toLowerCase(),
+        name: rName || rLogin,
+        plain: String(rows[i][2] || '').trim(),
+        hash: String(rows[i][3] || '').trim(),
+        active: String(rows[i][4] || '').trim().toLowerCase()
+      };
+      break;
+    }
+  }
+
+  if (!userRecord || (userRecord.active !== 'да' && userRecord.active !== 'yes' && userRecord.active !== 'true')) {
+    cache.put(failKey, String(fails + 1), LOCKOUT_SECONDS);
+    return { ok: false, error: 'Неверный логин/пароль или профиль отключён' };
+  }
+
+  // Если админ вписал новый открытый пароль — сразу хэшируем его и затираем открытый текст
+  if (userRecord.plain && userRecord.plain !== '*** (защищено)') {
+    const newHash = hashPassword_(userRecord.plain);
+    accessSheet.getRange(matchedRow, 4).setValue(newHash);
+    accessSheet.getRange(matchedRow, 3).setValue('*** (защищено)');
+    userRecord.hash = newHash;
+  }
+
+  if (!userRecord.hash || !verifyPassword_(password, userRecord.hash)) {
+    cache.put(failKey, String(fails + 1), LOCKOUT_SECONDS);
+    return { ok: false, error: 'Неверный логин или пароль' };
+  }
+
+  cache.remove(failKey);
+
+  // Создаём токен сессии
+  const token = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '').slice(0, 16);
+  const sessionObj = {
+    login: userRecord.login,
+    name: userRecord.name,
+    exp: Date.now() + SESSION_TTL_MS
+  };
+  PropertiesService.getScriptProperties().setProperty('sess_' + token, JSON.stringify(sessionObj));
+
+  logAudit_(userRecord.name, 'Вход', 'Профиль', 'Успешная авторизация');
+
+  const snapshot = buildSnapshot_();
+  snapshot.token = token;
+  snapshot.user = { login: userRecord.login, name: userRecord.name };
+  return snapshot;
+}
+
+function verifySession_(token) {
+  const clean = String(token || '').trim();
+  if (!clean) return null;
+
+  const props = PropertiesService.getScriptProperties();
+  const raw = props.getProperty('sess_' + clean);
+  if (!raw) return null;
+
+  try {
+    const session = JSON.parse(raw);
+    if (!session.exp || Date.now() > session.exp) {
+      props.deleteProperty('sess_' + clean);
+      return null;
+    }
+    // Проверяем, что сотрудник не отключён в таблице
+    if (!isUserStillActive_(session.login, session.name)) {
+      props.deleteProperty('sess_' + clean);
+      return null;
+    }
+    return session;
+  } catch (_) {
+    return null;
+  }
+}
+
+function revokeSession_(token) {
+  const clean = String(token || '').trim();
+  if (!clean) return;
+  PropertiesService.getScriptProperties().deleteProperty('sess_' + clean);
+}
+
+function isUserStillActive_(login, name) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_ACCESS);
+  if (!sheet) return false;
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return false;
+
+  const rows = sheet.getRange(2, 1, lastRow - 1, 5).getValues();
+  for (let i = 0; i < rows.length; i++) {
+    const rLogin = String(rows[i][0] || '').trim().toLowerCase();
+    const rName = String(rows[i][1] || '').trim();
+    const active = String(rows[i][4] || '').trim().toLowerCase();
+    if (rLogin === login || rName === name) {
+      return active === 'да' || active === 'yes' || active === 'true';
+    }
+  }
+  return false;
+}
+
+function hashPassword_(plain) {
+  const salt = Utilities.getUuid().slice(0, 12);
+  const digest = sha256Hex_(salt + ':' + plain);
+  return salt + '$' + digest;
+}
+
+function verifyPassword_(plain, storedHash) {
+  const parts = String(storedHash || '').split('$');
+  if (parts.length !== 2) return false;
+  const expected = sha256Hex_(parts[0] + ':' + plain);
+  return expected === parts[1];
+}
+
+function sha256Hex_(str) {
+  const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, str, Utilities.Charset.UTF_8);
+  return bytes.map(function (b) {
+    const v = (b < 0 ? b + 256 : b).toString(16);
+    return v.length === 1 ? '0' + v : v;
+  }).join('');
+}
+
+// ============================================================================
 // DATA READERS
 // ============================================================================
 
@@ -102,16 +286,12 @@ function buildSnapshot_() {
   const availSheet = ss.getSheetByName(SHEET_AVAIL);
   const staffSheet = ss.getSheetByName(SHEET_STAFF);
 
-  const shoots = shootsSheet ? readShoots_(shootsSheet, tz) : [];
-  const availability = availSheet ? readAvailability_(availSheet, tz) : [];
-  const staff = staffSheet ? readStaff_(staffSheet) : { operators: [], correspondents: [], producers: [], all: [] };
-
   return {
     ok: true,
     updatedAt: new Date().toISOString(),
-    shoots: shoots,
-    availability: availability,
-    staff: staff
+    shoots: shootsSheet ? readShoots_(shootsSheet, tz) : [],
+    availability: availSheet ? readAvailability_(availSheet, tz) : [],
+    staff: staffSheet ? readStaff_(staffSheet) : { operators: [], correspondents: [], producers: [], all: [] }
   };
 }
 
@@ -217,10 +397,10 @@ function readStaff_(sheet) {
 }
 
 // ============================================================================
-// DATA WRITERS
+// DATA WRITERS + AUDIT LOG
 // ============================================================================
 
-function addShoot_(d) {
+function addShoot_(d, session) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sheet = ss.getSheetByName(SHEET_SHOOTS);
   if (!sheet) throw new Error('Не найден лист "' + SHEET_SHOOTS + '"');
@@ -245,7 +425,6 @@ function addShoot_(d) {
   range.setNumberFormat('@');
   range.setValues([rowValues]);
 
-  // Формат даты и времени как в таблице
   if (rowValues[0]) {
     const parsed = parseRuDate_(rowValues[0]);
     if (parsed) {
@@ -254,10 +433,11 @@ function addShoot_(d) {
   }
 
   sortShootsSheet_(sheet);
+  logAudit_(session.name, 'Добавил съёмку', rowValues[3], rowValues[0] + ' ' + rowValues[1]);
   return { id: id };
 }
 
-function updateShoot_(d) {
+function updateShoot_(d, session) {
   if (!d.id) throw new Error('Missing shoot id');
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sheet = ss.getSheetByName(SHEET_SHOOTS);
@@ -290,10 +470,26 @@ function updateShoot_(d) {
   }
 
   sortShootsSheet_(sheet);
+  logAudit_(session.name, 'Изменил съёмку', rowValues[3], rowValues[0] + ' · ' + rowValues[2]);
   return { id: d.id };
 }
 
-function addAvailability_(d) {
+function deleteShoot_(id, session) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_SHOOTS);
+  if (!sheet) throw new Error('Не найден лист "' + SHEET_SHOOTS + '"');
+
+  ensureIds_(sheet, 11, 'sh_');
+  const rowIndex = findRowById_(sheet, 11, id);
+  if (rowIndex < 2) throw new Error('Запись не найдена');
+
+  const title = String(sheet.getRange(rowIndex, 4).getValue() || '');
+  sheet.deleteRow(rowIndex);
+  logAudit_(session.name, 'Удалил съёмку', title, 'id=' + id);
+  return { deleted: id };
+}
+
+function addAvailability_(d, session) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sheet = ss.getSheetByName(SHEET_AVAIL);
   if (!sheet) throw new Error('Не найден лист "' + SHEET_AVAIL + '"');
@@ -316,10 +512,11 @@ function addAvailability_(d) {
   }
 
   sortAvailSheet_(sheet);
+  logAudit_(session.name, 'Добавил занятость', rowValues[1], rowValues[0] + ' · ' + rowValues[3]);
   return { id: id };
 }
 
-function updateAvailability_(d) {
+function updateAvailability_(d, session) {
   if (!d.id) throw new Error('Missing availability id');
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sheet = ss.getSheetByName(SHEET_AVAIL);
@@ -344,24 +541,26 @@ function updateAvailability_(d) {
   }
 
   sortAvailSheet_(sheet);
+  logAudit_(session.name, 'Изменил занятость', rowValues[1], rowValues[0] + ' · ' + rowValues[3]);
   return { id: d.id };
 }
 
-function deleteById_(sheetName, idCol, id) {
-  if (!id) throw new Error('Missing id');
+function deleteAvailability_(id, session) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const sheet = ss.getSheetByName(sheetName);
-  if (!sheet) throw new Error('Не найден лист "' + sheetName + '"');
+  const sheet = ss.getSheetByName(SHEET_AVAIL);
+  if (!sheet) throw new Error('Не найден лист "' + SHEET_AVAIL + '"');
 
-  ensureIds_(sheet, idCol, sheetName === SHEET_SHOOTS ? 'sh_' : 'av_');
-  const rowIndex = findRowById_(sheet, idCol, id);
+  ensureIds_(sheet, 5, 'av_');
+  const rowIndex = findRowById_(sheet, 5, id);
   if (rowIndex < 2) throw new Error('Запись не найдена');
 
+  const person = String(sheet.getRange(rowIndex, 2).getValue() || '');
   sheet.deleteRow(rowIndex);
+  logAudit_(session.name, 'Удалил занятость', person, 'id=' + id);
   return { deleted: id };
 }
 
-function addStaff_(d) {
+function addStaff_(d, session) {
   const name = String(d.name || '').trim();
   const role = String(d.role || '').trim();
   if (!name) throw new Error('Укажите ФИО сотрудника');
@@ -377,7 +576,22 @@ function addStaff_(d) {
 
   appendToColumn_(sheet, col, name);
   if (col !== 4) appendToColumn_(sheet, 4, name);
+  logAudit_(session.name, 'Добавил сотрудника', name, role);
   return { name: name, role: role };
+}
+
+function logAudit_(actor, action, target, details) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let sheet = ss.getSheetByName(SHEET_AUDIT);
+    if (!sheet) {
+      sheet = ss.insertSheet(SHEET_AUDIT);
+      sheet.getRange(1, 1, 1, 5).setValues([['Время', 'Сотрудник', 'Действие', 'Объект', 'Детали']]);
+    }
+    const tz = ss.getSpreadsheetTimeZone() || 'Asia/Krasnoyarsk';
+    const nowStr = Utilities.formatDate(new Date(), tz, 'dd.MM.yyyy HH:mm:ss');
+    sheet.appendRow([nowStr, actor || 'Система', action, target || '', details || '']);
+  } catch (_) {}
 }
 
 function appendToColumn_(sheet, col, value) {
@@ -385,7 +599,7 @@ function appendToColumn_(sheet, col, value) {
   const vals = sheet.getRange(1, col, lastRow, 1).getValues();
   for (let i = 1; i < vals.length; i++) {
     if (String(vals[i][0] || '').trim().toLowerCase() === value.toLowerCase()) {
-      return; // уже есть
+      return;
     }
   }
   let targetRow = 2;
@@ -399,15 +613,14 @@ function appendToColumn_(sheet, col, value) {
 }
 
 // ============================================================================
-// ONE-TIME SETUP & PC READABILITY OPTIMIZER
+// ONE-TIME SETUP & SECURITY INITIALIZATION
 // ============================================================================
 
 /**
- * Запустите эту функцию 1 раз вручную в Apps Script:
- * - Сохраняет все ваши текущие данные
- * - Проставляет скрытые ID в последний столбец (чтобы сайт работал без сбоев)
- * - Настраивает быстрое и чистое оформление для работы на ПК в конторе
- * - Включает выпадающие списки, цветовые статусы, заморозку шапок и сортировку
+ * Запустите 1 раз вручную в Apps Script:
+ * - Причёсывает листы расписания, занятости и сотрудников
+ * - Создаёт лист «Доступы» (для логинов и паролей) и «История» (журнал правок)
+ * - Хэширует открытые пароли в листе «Доступы»
  */
 function setupAndOptimizeSheet() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -419,17 +632,95 @@ function setupAndOptimizeSheet() {
   if (avail) optimizeAvailSheet_(avail);
   if (staff) optimizeStaffSheet_(staff);
 
+  setupAccessSheet_(ss, staff);
+  setupAuditSheet_(ss);
+
   SpreadsheetApp.flush();
 }
 
+function setupAccessSheet_(ss, staffSheet) {
+  let sheet = ss.getSheetByName(SHEET_ACCESS);
+  if (!sheet) {
+    sheet = ss.insertSheet(SHEET_ACCESS);
+    sheet.getRange(1, 1, 1, 5).setValues([
+      ['Логин', 'Сотрудник (ФИО)', 'Пароль / PIN (после входа сотрётся)', 'Хэш пароля', 'Активен (Да/Нет)']
+    ]);
+  }
+
+  sheet.getRange(1, 1, 1, 5)
+    .setBackground('#1e293b')
+    .setFontColor('#ffffff')
+    .setFontWeight('bold')
+    .setVerticalAlignment('middle');
+  sheet.setRowHeight(1, 34);
+  sheet.setFrozenRows(1);
+
+  const widths = [150, 220, 220, 260, 140];
+  for (let c = 0; c < widths.length; c++) {
+    sheet.setColumnWidth(c + 1, widths[c]);
+  }
+
+  // Если лист пустой — предзаполним ФИО сотрудников из листа «Сотрудники» (без паролей!)
+  if (sheet.getLastRow() < 2 && staffSheet) {
+    const staff = readStaff_(staffSheet);
+    if (staff.all.length > 0) {
+      const rows = staff.all.map(function (name) {
+        return [translitLogin_(name), name, '', '', 'Да'];
+      });
+      sheet.getRange(2, 1, rows.length, 5).setValues(rows);
+    }
+  }
+
+  // Хэшируем уже вписанные открытые пароли
+  const lastRow = sheet.getLastRow();
+  if (lastRow >= 2) {
+    const vals = sheet.getRange(2, 1, lastRow - 1, 5).getValues();
+    for (let i = 0; i < vals.length; i++) {
+      const plain = String(vals[i][2] || '').trim();
+      if (plain && plain !== '*** (защищено)') {
+        sheet.getRange(i + 2, 4).setValue(hashPassword_(plain));
+        sheet.getRange(i + 2, 3).setValue('*** (защищено)');
+      }
+    }
+  }
+}
+
+function setupAuditSheet_(ss) {
+  let sheet = ss.getSheetByName(SHEET_AUDIT);
+  if (!sheet) {
+    sheet = ss.insertSheet(SHEET_AUDIT);
+    sheet.getRange(1, 1, 1, 5).setValues([['Время', 'Сотрудник', 'Действие', 'Объект', 'Детали']]);
+  }
+  sheet.getRange(1, 1, 1, 5)
+    .setBackground('#1e293b')
+    .setFontColor('#ffffff')
+    .setFontWeight('bold')
+    .setVerticalAlignment('middle');
+  sheet.setRowHeight(1, 34);
+  sheet.setFrozenRows(1);
+  const widths = [155, 190, 160, 280, 260];
+  for (let c = 0; c < widths.length; c++) {
+    sheet.setColumnWidth(c + 1, widths[c]);
+  }
+}
+
+function translitLogin_(name) {
+  const firstWord = String(name || '').trim().split(/\s+/)[0] || 'user';
+  const map = {
+    'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'e','ж':'zh','з':'z','и':'i','й':'y',
+    'к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f',
+    'х':'h','ц':'ts','ч':'ch','ш':'sh','щ':'sch','ъ':'','ы':'y','ь':'','э':'e','ю':'yu','я':'ya'
+  };
+  return firstWord.toLowerCase().split('').map(function (ch) {
+    return map[ch] !== undefined ? map[ch] : ch;
+  }).join('').replace(/[^a-z0-9]/g, '');
+}
+
 function optimizeShootsSheet_(sheet) {
-  // 1. Заголовок ID в колонке K (11)
   sheet.getRange(1, 11).setValue('ID');
   ensureIds_(sheet, 11, 'sh_');
 
-  // 2. Шапка: жирный, тёмно-синий фон, белый текст, заморозка
-  const headerRange = sheet.getRange(1, 1, 1, 11);
-  headerRange
+  sheet.getRange(1, 1, 1, 11)
     .setBackground('#1e293b')
     .setFontColor('#ffffff')
     .setFontWeight('bold')
@@ -437,17 +728,13 @@ function optimizeShootsSheet_(sheet) {
     .setVerticalAlignment('middle');
   sheet.setRowHeight(1, 34);
   sheet.setFrozenRows(1);
-
-  // 3. Скрыть техническую колонку ID от глаз людей в конторе
   sheet.hideColumns(11);
 
-  // 4. Комфортные ширины колонок для ПК
   const widths = [105, 95, 115, 340, 120, 160, 160, 160, 210, 280];
   for (let c = 0; c < widths.length; c++) {
     sheet.setColumnWidth(c + 1, widths[c]);
   }
 
-  // 5. Выпадающие списки (Status и Город/район)
   const maxRows = Math.max(sheet.getMaxRows(), 300);
   const statusRule = SpreadsheetApp.newDataValidation()
     .requireValueInList(STATUS_OPTIONS, true)
@@ -461,7 +748,6 @@ function optimizeShootsSheet_(sheet) {
     .build();
   sheet.getRange(2, 5, maxRows - 1, 1).setDataValidation(areaRule);
 
-  // 6. Условное форматирование статусов (чистое, не режет глаз)
   const statusRange = sheet.getRange(2, 3, maxRows - 1, 1);
   const rules = [
     SpreadsheetApp.newConditionalFormatRule()
@@ -483,13 +769,11 @@ function optimizeShootsSheet_(sheet) {
   ];
   sheet.setConditionalFormatRules(rules);
 
-  // 7. Перенос текста и выравнивание по верху — удобно читать длинные названия
   sheet.getRange(2, 1, maxRows - 1, 10)
     .setWrapStrategy(SpreadsheetApp.WrapStrategy.WRAP)
     .setVerticalAlignment('top')
     .setFontSize(10);
 
-  // 8. Фильтр на шапке (если ещё нет)
   if (!sheet.getFilter()) {
     sheet.getRange(1, 1, Math.max(sheet.getLastRow(), 2), 10).createFilter();
   }
