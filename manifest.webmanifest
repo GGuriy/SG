@@ -1,0 +1,16 @@
+{
+  "name": "Журнал ТК «Северный Город»",
+  "short_name": "Журнал СГ",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#070a19",
+  "theme_color": "#070a19",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

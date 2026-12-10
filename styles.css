@@ -1,15 +1,17 @@
 :root {
   color-scheme: light;
-  --bg: #f4f6f9;
+  --brand-navy: #06065c;
+  --brand-orange: #ff6b00;
+  --bg: #f4f6fb;
   --surface: #ffffff;
-  --surface-2: #f8fafc;
-  --border: #e2e8f0;
-  --text: #0f172a;
-  --text-muted: #64748b;
-  --primary: #2563eb;
-  --primary-hover: #1d4ed8;
-  --primary-soft: #eff6ff;
-  --primary-soft-text: #1e40af;
+  --surface-2: #eef2fa;
+  --border: #d8e0f0;
+  --text: #0b1026;
+  --text-muted: #556080;
+  --primary: #ff6b00;
+  --primary-hover: #e55f00;
+  --primary-soft: rgba(255, 107, 0, 0.12);
+  --primary-soft-text: #c2410c;
   --success: #16a34a;
   --success-soft: #dcfce7;
   --success-text: #166534;
@@ -23,22 +25,24 @@
   --avail-border: #fed7aa;
   --avail-text: #9a3412;
   --radius: 12px;
-  --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow: 0 1px 3px rgba(6, 6, 92, 0.07), 0 1px 2px rgba(6, 6, 92, 0.04);
   --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0b1120;
-  --surface: #131c2e;
-  --surface-2: #1a253a;
-  --border: #26334d;
-  --text: #e2e8f0;
-  --text-muted: #94a3b8;
-  --primary: #3b82f6;
-  --primary-hover: #2563eb;
-  --primary-soft: rgba(59, 130, 246, 0.16);
-  --primary-soft-text: #93c5fd;
+  --brand-navy: #3d52d5;
+  --brand-orange: #ff6b00;
+  --bg: #070a19;
+  --surface: #0f1530;
+  --surface-2: #161f42;
+  --border: #25315e;
+  --text: #e8ecf8;
+  --text-muted: #93a0c6;
+  --primary: #ff6b00;
+  --primary-hover: #e55f00;
+  --primary-soft: rgba(255, 107, 0, 0.17);
+  --primary-soft-text: #ff9d52;
   --success: #22c55e;
   --success-soft: rgba(34, 197, 94, 0.16);
   --success-text: #86efac;
@@ -48,10 +52,10 @@
   --danger: #ef4444;
   --danger-soft: rgba(239, 68, 68, 0.18);
   --danger-text: #fca5a5;
-  --avail-bg: rgba(249, 115, 22, 0.14);
-  --avail-border: rgba(251, 146, 60, 0.35);
+  --avail-bg: rgba(255, 107, 0, 0.13);
+  --avail-border: rgba(255, 107, 0, 0.35);
   --avail-text: #fdba74;
-  --shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  --shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
 }
 
 * { box-sizing: border-box; }
@@ -95,9 +99,9 @@ html, body {
   padding: 10px 14px; box-shadow: var(--shadow); margin-bottom: 12px;
 }
 .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.brand { display: flex; align-items: center; gap: 8px; }
-.brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--primary); flex-shrink: 0; }
-.brand h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+.brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.brand-logo { flex-shrink: 0; display: block; }
+.brand h1 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
 .sync-badge {
@@ -177,6 +181,8 @@ html, body {
   position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0;
 }
 .day-human-label { font-weight: 600; color: var(--text); font-size: 14px; }
+.day-toolbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.day-extra-actions { display: flex; align-items: center; gap: 6px; }
 .day-stats { font-size: 13px; color: var(--text-muted); font-weight: 500; }
 .month-title { margin: 0 0 0 8px; font-size: 17px; font-weight: 700; }
 .view-switch { display: flex; gap: 6px; }
@@ -232,6 +238,7 @@ html, body {
 
 .shoot-title { margin: 0; font-size: 15px; font-weight: 700; color: var(--text); cursor: pointer; word-break: break-word; }
 .shoot-title:hover { color: var(--primary); }
+.shoot-address { font-size: 13px; color: var(--text); font-weight: 500; opacity: 0.92; }
 
 .crew-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .crew-tag {
@@ -342,10 +349,17 @@ html, body {
 
 .chip-picker { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip-opt {
+  display: inline-flex; align-items: center; gap: 6px;
   border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
   border-radius: 999px; padding: 5px 10px; font-size: 13px; cursor: pointer; font-family: inherit;
 }
 .chip-opt.selected { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
+.chip-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: var(--success); }
+.chip-dot.busy { background: var(--warn); }
+.chip-dot.off { background: var(--danger); }
+.chip-opt.chip-off { opacity: 0.72; }
+.chip-opt.selected .chip-dot { box-shadow: 0 0 0 1.5px rgba(255,255,255,0.85); }
+.footer-left { display: flex; flex-wrap: wrap; gap: 6px; }
 
 .conflict-box {
   background: var(--danger-soft); border: 1px solid var(--danger); color: var(--danger-text); border-radius: 9px;
@@ -366,8 +380,8 @@ html, body {
   .hide-xs { display: none !important; }
 
   .topbar { padding: 9px 11px; gap: 8px; }
-  .topbar-left { width: 100%; justify-content: space-between; gap: 6px; }
-  .brand h1 { font-size: 17px; }
+  .topbar-left { width: 100%; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+  .brand h1 { font-size: 14px; }
   .user-badge { max-width: 130px; font-size: 11px; padding: 2px 8px; }
   .sync-badge { font-size: 11px; padding: 2px 7px; }
   .topbar-actions { width: 100%; flex-wrap: nowrap; gap: 6px; }
@@ -394,7 +408,8 @@ html, body {
   .date-nav { width: 100%; display: grid; grid-template-columns: auto 1fr 1fr auto; gap: 6px; }
   .date-current { width: 100%; }
   .date-picker-pill { width: 100%; justify-content: center; height: 38px; }
-  .day-stats { width: 100%; text-align: center; font-size: 12px; }
+  .day-toolbar-right { width: 100%; justify-content: space-between; }
+  .day-stats { width: auto; text-align: left; font-size: 12px; }
   .month-title { margin: 0; font-size: 15px; grid-column: 1 / -1; text-align: center; }
 
   .role-pills { flex-wrap: nowrap; overflow-x: auto; width: 100%; padding-bottom: 2px; scrollbar-width: none; }
@@ -447,4 +462,18 @@ html, body {
   .toast { bottom: 78px; }
   .modal-backdrop { padding: 8px; }
   .modal { max-height: 92dvh; }
+}
+
+@media print {
+  body { background: #fff !important; color: #000 !important; }
+  .topbar-actions, .controls-bar, .date-nav, .day-extra-actions, .shoot-actions, .mobile-bottom-nav, #btnAddAvailDay, .modal-backdrop, .toast {
+    display: none !important;
+  }
+  .app-shell { max-width: none; padding: 0; }
+  .topbar, .date-toolbar, .panel, .shoot-card {
+    background: #fff !important; color: #000 !important; border: 1px solid #cbd5e1 !important; box-shadow: none !important;
+    break-inside: avoid;
+  }
+  .shoots-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .shoot-title, .day-human-label, .brand h1 { color: #000 !important; }
 }

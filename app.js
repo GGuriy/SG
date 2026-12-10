@@ -22,8 +22,11 @@
     shoots: [],
     availability: [],
     staff: { operators: [], correspondents: [], producers: [], all: [] },
+    presets: { addresses: [], contacts: [] },
+    dataVersion: '',
     user: null,
-    syncing: false
+    syncing: false,
+    saving: false
   };
 
   const el = {};
@@ -37,6 +40,19 @@
     updateSheetLink();
     loadInitialData();
     bindGlobalUx();
+    registerPwa();
+  }
+
+  function registerPwa() {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+    window.addEventListener('online', () => {
+      if (getToken()) fetchRemoteData(false);
+    });
+    window.addEventListener('offline', () => {
+      setSyncStatus('demo', 'Офлайн (кэш)');
+    });
   }
 
   function bindGlobalUx() {
@@ -72,14 +88,16 @@
       'userBadge', 'syncBadge', 'sheetLink', 'btnAddAvail', 'btnAddShoot', 'btnTheme', 'btnLogout', 'btnSettings',
       'btnMyShoots', 'searchInput', 'personFilter', 'areaFilter', 'btnRefresh',
       'btnPrevDay', 'btnToday', 'btnTomorrow', 'btnNextDay', 'dayPicker', 'dayHumanLabel', 'dayStats',
+      'btnCopyDay', 'btnPrintDay',
       'btnAddAvailDay', 'dayAvailList', 'dayShootsList',
       'btnPrevMonth', 'btnThisMonth', 'btnNextMonth', 'monthLabel', 'btnMonthGrid', 'btnMonthList',
       'monthGridWrap', 'monthDayPreview', 'monthListWrap',
       'mobileBottomNav', 'btnMobileAddShoot',
       'peopleRolePills', 'peoplePeriodSwitch', 'peopleList',
-      'shootModal', 'shootModalTitle', 'shootForm', 'fShootId', 'fDate', 'fTime', 'fTitle',
+      'shootModal', 'shootModalTitle', 'shootForm', 'fShootId', 'fDate', 'fTime', 'fTitle', 'fAddress',
+      'addressPresets', 'contactPresets',
       'fStatus', 'fArea', 'conflictBox', 'fOperatorsChips', 'fCorrespondentsChips', 'fProducersChips',
-      'fContact', 'fNotes', 'btnDeleteShoot',
+      'fContact', 'fNotes', 'btnDeleteShoot', 'btnDuplicateShoot', 'btnMoveTomorrow',
       'availModal', 'availForm', 'fAvailId', 'fAvailDate', 'fAvailPerson', 'fAvailRole', 'fAvailComment',
       'availPresets', 'btnDeleteAvail',
       'settingsModal', 'settingsForm', 'fApiUrl', 'fSheetUrl', 'btnClearLocalApi', 'toast'
@@ -132,6 +150,8 @@
     el.dayPicker.addEventListener('change', e => {
       if (e.target.value) setDay(e.target.value);
     });
+    el.btnCopyDay.addEventListener('click', copyDaySchedule);
+    el.btnPrintDay.addEventListener('click', () => window.print());
 
     // Month controls
     el.btnPrevMonth.addEventListener('click', () => shiftMonth(-1));
@@ -202,8 +222,10 @@
     // Forms
     el.shootForm.addEventListener('submit', handleSaveShoot);
     el.btnDeleteShoot.addEventListener('click', handleDeleteShoot);
-    el.fDate.addEventListener('change', updateConflictWarnings);
-    el.fTime.addEventListener('input', updateConflictWarnings);
+    el.btnDuplicateShoot.addEventListener('click', duplicateCurrentShoot);
+    el.btnMoveTomorrow.addEventListener('click', moveCurrentShootNextDay);
+    el.fDate.addEventListener('change', refreshModalCrewState);
+    el.fTime.addEventListener('input', refreshModalCrewState);
 
     el.availForm.addEventListener('submit', handleSaveAvail);
     el.btnDeleteAvail.addEventListener('click', handleDeleteAvail);
@@ -384,7 +406,7 @@
       const res = await fetch(apiUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: 'getSnapshot', token })
+        body: JSON.stringify({ action: 'getSnapshot', token, clientVersion: state.dataVersion || '' })
       });
       const data = await res.json();
       if (data.unauthorized) {
@@ -392,6 +414,11 @@
         return;
       }
       if (!data.ok) throw new Error(data.error || 'Ошибка API');
+      if (data.notModified) {
+        setSyncStatus('online', 'Синхронизировано');
+        if (showNotification) showToast('У вас актуальные данные');
+        return;
+      }
       if (data.user) {
         state.user = data.user;
         localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(data.user));
@@ -404,7 +431,11 @@
       if (showNotification) showToast('Данные обновлены');
     } catch (err) {
       console.error(err);
-      setSyncStatus('error', 'Ошибка связи');
+      if (!navigator.onLine) {
+        setSyncStatus('demo', 'Офлайн (кэш)');
+      } else {
+        setSyncStatus('error', 'Ошибка связи');
+      }
       if (showNotification) showToast('Не удалось обновить: ' + err.message);
     }
   }
@@ -417,11 +448,15 @@
       return false;
     }
 
-    setSyncStatus('syncing', 'Сохранение...');
     if (state.saving) return false;
     state.saving = true;
     document.body.classList.add('is-saving');
+    setSyncStatus('syncing', 'Сохранение...');
     try {
+      const res = await fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(Object.assign({ action: action, token: token }, payload))
       });
       const data = await res.json();
       if (data.unauthorized) {
@@ -449,16 +484,21 @@
     state.shoots = Array.isArray(data.shoots) ? data.shoots : [];
     state.availability = Array.isArray(data.availability) ? data.availability : [];
     state.staff = data.staff || { operators: [], correspondents: [], producers: [], all: [] };
+    state.presets = data.presets || { addresses: [], contacts: [] };
+    if (data.dataVersion) state.dataVersion = String(data.dataVersion);
     populatePersonFilter();
+    populateDatalists();
   }
 
   function saveCache(data) {
     try {
       localStorage.setItem(STORAGE_CACHE_KEY, JSON.stringify({
         updatedAt: data.updatedAt,
+        dataVersion: data.dataVersion || state.dataVersion,
         shoots: data.shoots,
         availability: data.availability,
-        staff: data.staff
+        staff: data.staff,
+        presets: data.presets || state.presets
       }));
     } catch (_) {}
   }
@@ -502,6 +542,19 @@
     el.personFilter.value = all.includes(prev) ? prev : '';
   }
 
+  function populateDatalists() {
+    const addrs = new Set(state.presets.addresses || []);
+    const contacts = new Set(state.presets.contacts || []);
+    state.shoots.forEach(s => {
+      if (s.address) addrs.add(s.address);
+      if (s.contact) contacts.add(s.contact);
+    });
+    el.addressPresets.innerHTML = Array.from(addrs).sort((a, b) => a.localeCompare(b, 'ru'))
+      .map(v => `<option value="${esc(v)}"></option>`).join('');
+    el.contactPresets.innerHTML = Array.from(contacts).sort((a, b) => a.localeCompare(b, 'ru'))
+      .map(v => `<option value="${esc(v)}"></option>`).join('');
+  }
+
   function getFilteredShoots() {
     return state.shoots.filter(s => {
       if (state.areaFilter && s.area !== state.areaFilter) return false;
@@ -510,7 +563,7 @@
         if (!crew.includes(state.personFilter)) return false;
       }
       if (state.search) {
-        const hay = [s.title, s.area, s.operator, s.correspondent, s.producer, s.contact, s.notes].join(' ').toLowerCase();
+        const hay = [s.title, s.address, s.area, s.operator, s.correspondent, s.producer, s.contact, s.notes].join(' ').toLowerCase();
         if (!hay.includes(state.search)) return false;
       }
       return true;
@@ -565,7 +618,7 @@
     const stBadge = statusBadgeClass(s.status);
     const timeHtml = s.time
       ? `<span class="time-badge">${esc(s.time)}</span>`
-      : `<span class="time-badge all-day">В течение дня</span>`;
+      : `<span class="time-badge all-day">Без времени</span>`;
 
     const crewTags = [];
     splitNames(s.operator).forEach(n => crewTags.push(`<span class="crew-tag"><strong>Оп:</strong>${esc(n)}</span>`));
@@ -584,6 +637,7 @@
           </button>
         </div>
         <h3 class="shoot-title" data-edit-shoot="${esc(s.id)}">${esc(s.title)}</h3>
+        ${s.address ? `<div class="shoot-address">📍 ${esc(s.address)}</div>` : ''}
         ${crewTags.length ? `<div class="crew-row">${crewTags.join('')}</div>` : ''}
         <div class="shoot-meta">
           ${s.notes ? `<div>${esc(s.notes)}</div>` : ''}
@@ -810,7 +864,7 @@
               ? '<span class="avail-empty">Съёмок нет</span>'
               : pShoots.map(s => `
                   <div class="person-shoot-row" data-edit-shoot="${esc(s.id)}">
-                    <div><strong>${esc(s.date)} ${esc(s.time || 'весь день')}</strong> · ${esc(s.area || '')}</div>
+                    <div><strong>${esc(s.date)} ${esc(s.time || 'без времени')}</strong> · ${esc(s.area || '')}</div>
                     <div>${esc(s.title)}</div>
                   </div>
                 `).join('')}
@@ -836,11 +890,14 @@
     const isEdit = Boolean(shoot);
     el.shootModalTitle.textContent = isEdit ? 'Редактировать съёмку' : 'Новая съёмка';
     el.btnDeleteShoot.classList.toggle('hidden', !isEdit);
+    el.btnDuplicateShoot.classList.toggle('hidden', !isEdit);
+    el.btnMoveTomorrow.classList.toggle('hidden', !isEdit);
 
     el.fShootId.value = isEdit ? shoot.id : '';
     el.fDate.value = isEdit ? toIsoDate(shoot.date) : (defaultIsoDate || state.selectedDateIso);
     el.fTime.value = isEdit ? (shoot.time || '') : '';
     el.fTitle.value = isEdit ? (shoot.title || '') : '';
+    el.fAddress.value = isEdit ? (shoot.address || '') : '';
     el.fStatus.value = isEdit ? (shoot.status || 'В процессе') : 'В процессе';
     el.fArea.value = isEdit ? (shoot.area || 'Норильск') : 'Норильск';
     el.fContact.value = isEdit ? (shoot.contact || '') : '';
@@ -854,12 +911,37 @@
     openModal('shootModal');
   }
 
+  function refreshModalCrewState() {
+    renderChipPicker(el.fOperatorsChips, state.staff.operators, getSelectedChips(el.fOperatorsChips));
+    renderChipPicker(el.fCorrespondentsChips, state.staff.correspondents, getSelectedChips(el.fCorrespondentsChips));
+    renderChipPicker(el.fProducersChips, state.staff.producers, getSelectedChips(el.fProducersChips));
+    updateConflictWarnings();
+  }
+
+  function getPersonDayStatus(person) {
+    const iso = el.fDate.value;
+    if (!iso) return 'free';
+    const ru = toRuDate(iso);
+    const editId = el.fShootId.value;
+    if (state.availability.some(a => a.date === ru && a.person === person)) return 'off';
+    const hasShoot = state.shoots.some(s => {
+      if (s.date !== ru || s.id === editId || s.status === 'Отменена') return false;
+      const crew = [...splitNames(s.operator), ...splitNames(s.correspondent), ...splitNames(s.producer)];
+      return crew.includes(person);
+    });
+    return hasShoot ? 'busy' : 'free';
+  }
+
   function renderChipPicker(container, options, selected) {
     const selectedSet = new Set(selected);
     const merged = Array.from(new Set([...options, ...selected]));
-    container.innerHTML = merged.map(name => `
-      <button type="button" class="chip-opt ${selectedSet.has(name) ? 'selected' : ''}" data-name="${esc(name)}">${esc(name)}</button>
-    `).join('');
+    container.innerHTML = merged.map(name => {
+      const st = getPersonDayStatus(name);
+      const dotCls = st === 'off' ? 'off' : (st === 'busy' ? 'busy' : '');
+      const chipCls = [selectedSet.has(name) ? 'selected' : '', st === 'off' ? 'chip-off' : ''].filter(Boolean).join(' ');
+      const title = st === 'off' ? 'Выходной или ограничение' : (st === 'busy' ? 'Есть съёмка в этот день' : 'Свободен');
+      return `<button type="button" class="chip-opt ${chipCls}" data-name="${esc(name)}" title="${title}"><span class="chip-dot ${dotCls}"></span>${esc(name)}</button>`;
+    }).join('');
     container.querySelectorAll('.chip-opt').forEach(btn => {
       btn.addEventListener('click', () => {
         btn.classList.toggle('selected');
@@ -872,12 +954,28 @@
     return Array.from(container.querySelectorAll('.chip-opt.selected')).map(b => b.dataset.name);
   }
 
+  function parseTimeInterval(timeStr) {
+    const matches = String(timeStr || '').match(/(\d{1,2}):(\d{2})/g);
+    if (!matches || matches.length === 0) return null;
+    const toMin = str => {
+      const parts = str.split(':');
+      return Number(parts[0]) * 60 + Number(parts[1]);
+    };
+    const start = toMin(matches[0]);
+    const end = matches.length >= 2 ? Math.max(toMin(matches[1]), start + 30) : start + 90;
+    return { start, end };
+  }
+
+  function intervalsOverlap(a, b) {
+    return a.start < b.end && b.start < a.end;
+  }
+
   function updateConflictWarnings() {
     const iso = el.fDate.value;
     if (!iso) { el.conflictBox.classList.add('hidden'); return; }
     const ru = toRuDate(iso);
     const editId = el.fShootId.value;
-    const timeMin = parseMinutes(el.fTime.value);
+    const curInterval = parseTimeInterval(el.fTime.value);
 
     const selectedCrew = new Set([
       ...getSelectedChips(el.fOperatorsChips),
@@ -901,9 +999,11 @@
         .forEach(s => {
           const crew = [...splitNames(s.operator), ...splitNames(s.correspondent), ...splitNames(s.producer)];
           if (!crew.includes(person)) return;
-          const otherMin = parseMinutes(s.time);
-          if (timeMin === null || otherMin === null || Math.abs(timeMin - otherMin) < 90) {
-            warnings.push(`⚠ ${person} уже занят(а): ${s.time || 'весь день'} — «${s.title}»`);
+          const otherInterval = parseTimeInterval(s.time);
+          if (!curInterval || !otherInterval) {
+            warnings.push(`ℹ ${person} в этот день (${s.time || 'без времени'}): «${s.title}»`);
+          } else if (intervalsOverlap(curInterval, otherInterval)) {
+            warnings.push(`⚠ ${person} занят(а) в ${s.time}: «${s.title}»`);
           }
         });
     });
@@ -926,6 +1026,7 @@
       time: el.fTime.value.trim(),
       status: el.fStatus.value,
       title: el.fTitle.value.trim(),
+      address: el.fAddress.value.trim(),
       area: el.fArea.value,
       operator: getSelectedChips(el.fOperatorsChips).join(', '),
       correspondent: getSelectedChips(el.fCorrespondentsChips).join(', '),
@@ -940,6 +1041,62 @@
       closeModal('shootModal');
       setDay(el.fDate.value);
       showToast(id ? 'Съёмка обновлена' : 'Съёмка добавлена');
+    }
+  }
+
+  function duplicateCurrentShoot() {
+    el.fShootId.value = '';
+    el.shootModalTitle.textContent = 'Копия съёмки';
+    el.fStatus.value = 'В процессе';
+    el.btnDeleteShoot.classList.add('hidden');
+    el.btnDuplicateShoot.classList.add('hidden');
+    el.btnMoveTomorrow.classList.add('hidden');
+    refreshModalCrewState();
+    showToast('Поля скопированы — выберите дату и сохраните');
+  }
+
+  function moveCurrentShootNextDay() {
+    const d = isoToDateObj(el.fDate.value) || new Date();
+    d.setDate(d.getDate() + 1);
+    el.fDate.value = dateObjToIso(d);
+    if (el.fStatus.value === 'Выполнена') el.fStatus.value = 'В процессе';
+    refreshModalCrewState();
+    showToast('Дата сдвинута на +1 день — нажмите «Сохранить»');
+  }
+
+  async function copyDaySchedule() {
+    const ruDate = toRuDate(state.selectedDateIso);
+    const shoots = sortShoots(getFilteredShoots().filter(s => s.date === ruDate && s.status !== 'Отменена'));
+    const avails = state.availability.filter(a => a.date === ruDate);
+
+    let lines = [`📅 ${ruDate} (${formatHumanDate(state.selectedDateIso)})`];
+    if (shoots.length === 0) {
+      lines.push('Съёмок нет.');
+    } else {
+      shoots.forEach((s, idx) => {
+        const parts = [`${idx + 1}. ${s.time || 'Без времени'} — ${s.title}`];
+        if (s.area) parts.push(`[${s.area}]`);
+        if (s.address) parts.push(`📍 ${s.address}`);
+        const crew = [];
+        if (s.operator) crew.push(`Оп: ${s.operator}`);
+        if (s.correspondent) crew.push(`Кор: ${s.correspondent}`);
+        if (s.producer) crew.push(`Прод: ${s.producer}`);
+        if (crew.length) parts.push(crew.join(' · '));
+        lines.push(parts.join('\n   '));
+      });
+    }
+    if (avails.length) {
+      lines.push('');
+      lines.push('👤 Занятость:');
+      avails.forEach(a => lines.push(`• ${a.person}: ${a.comment}`));
+    }
+
+    const text = lines.join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast('Расписание дня скопировано для чата');
+    } catch (_) {
+      prompt('Скопируйте текст:', text);
     }
   }
 
