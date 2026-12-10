@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Расписание съёмок — Новостная редакция</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <h1>Съёмки</h1>
+        </div>
+        <span id="syncBadge" class="sync-badge sync-demo" title="Статус синхронизации">Демо-режим</span>
+      </div>
+
+      <div class="topbar-actions">
+        <a id="sheetLink" class="btn btn-ghost hide-xs" href="#" target="_blank" rel="noopener">Таблица ↗</a>
+        <button id="btnAddAvail" class="btn btn-secondary" type="button">+ Занятость</button>
+        <button id="btnAddShoot" class="btn btn-primary" type="button">+ Съёмка</button>
+        <button id="btnSettings" class="btn btn-icon" type="button" title="Настройки подключения" aria-label="Настройки">⚙</button>
+      </div>
+    </header>
+
+    <!-- Demo / Setup Banner -->
+    <div id="setupBanner" class="setup-banner hidden">
+      <span>Сейчас показаны тестовые данные. Подключите вашу Google Таблицу (вставьте URL Apps Script в настройках), чтобы всё сохранялось в реальную таблицу.</span>
+      <button id="btnOpenSettingsFromBanner" class="btn btn-sm btn-primary" type="button">Подключить</button>
+    </div>
+
+    <!-- Main Navigation + Global Filters -->
+    <section class="controls-bar">
+      <nav class="tabs" role="tablist" aria-label="Режимы просмотра">
+        <button class="tab active" data-tab="day" role="tab" aria-selected="true">День</button>
+        <button class="tab" data-tab="month" role="tab" aria-selected="false">Месяц</button>
+        <button class="tab" data-tab="people" role="tab" aria-selected="false">Люди</button>
+      </nav>
+
+      <div class="filters">
+        <div class="search-wrap">
+          <input id="searchInput" type="search" placeholder="Поиск: тема, адрес, контакт..." autocomplete="off" />
+        </div>
+        <select id="personFilter" aria-label="Фильтр по сотруднику">
+          <option value="">Все сотрудники</option>
+        </select>
+        <select id="areaFilter" aria-label="Фильтр по району">
+          <option value="">Все районы</option>
+          <option value="Норильск">Норильск</option>
+          <option value="Талнах">Талнах</option>
+          <option value="Кайеркан">Кайеркан</option>
+          <option value="Оганер">Оганер</option>
+          <option value="Дудинка">Дудинка</option>
+        </select>
+        <button id="btnRefresh" class="btn btn-ghost btn-sm" type="button" title="Обновить из таблицы">↻</button>
+      </div>
+    </section>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- TAB 1: DAY VIEW -->
+      <section id="view-day" class="view active">
+        <div class="date-toolbar">
+          <div class="date-nav">
+            <button id="btnPrevDay" class="btn btn-secondary btn-sm" type="button" aria-label="Предыдущий день">←</button>
+            <button id="btnToday" class="btn btn-secondary btn-sm" type="button">Сегодня</button>
+            <button id="btnTomorrow" class="btn btn-secondary btn-sm" type="button">Завтра</button>
+            <button id="btnNextDay" class="btn btn-secondary btn-sm" type="button" aria-label="Следующий день">→</button>
+          </div>
+          <div class="date-current">
+            <input id="dayPicker" type="date" aria-label="Выбрать дату" />
+            <span id="dayHumanLabel" class="day-human-label"></span>
+          </div>
+          <div id="dayStats" class="day-stats"></div>
+        </div>
+
+        <!-- Availability block for selected day -->
+        <div class="panel avail-panel">
+          <div class="panel-header">
+            <h2>Занятость и выходные</h2>
+            <button id="btnAddAvailDay" class="btn btn-ghost btn-sm" type="button">+ Добавить</button>
+          </div>
+          <div id="dayAvailList" class="avail-chips"></div>
+        </div>
+
+        <!-- Shoots list for selected day -->
+        <div id="dayShootsList" class="shoots-grid"></div>
+      </section>
+
+      <!-- TAB 2: MONTH VIEW -->
+      <section id="view-month" class="view">
+        <div class="date-toolbar">
+          <div class="date-nav">
+            <button id="btnPrevMonth" class="btn btn-secondary btn-sm" type="button">←</button>
+            <button id="btnThisMonth" class="btn btn-secondary btn-sm" type="button">Текущий</button>
+            <button id="btnNextMonth" class="btn btn-secondary btn-sm" type="button">→</button>
+            <h2 id="monthLabel" class="month-title"></h2>
+          </div>
+          <div class="view-switch">
+            <button id="btnMonthGrid" class="btn btn-sm btn-secondary active" type="button">Календарь</button>
+            <button id="btnMonthList" class="btn btn-sm btn-secondary" type="button">Список</button>
+          </div>
+        </div>
+
+        <div id="monthGridWrap" class="calendar-wrap"></div>
+        <div id="monthListWrap" class="month-list hidden"></div>
+      </section>
+
+      <!-- TAB 3: PEOPLE VIEW -->
+      <section id="view-people" class="view">
+        <div class="date-toolbar">
+          <div class="role-pills" id="peopleRolePills">
+            <button class="pill active" data-role="all" type="button">Все</button>
+            <button class="pill" data-role="Оператор" type="button">Операторы</button>
+            <button class="pill" data-role="Корреспондент" type="button">Корреспонденты</button>
+            <button class="pill" data-role="Продюсер" type="button">Продюсеры</button>
+          </div>
+          <div class="view-switch" id="peoplePeriodSwitch">
+            <button class="btn btn-sm btn-secondary active" data-period="day" type="button">Выбранный день</button>
+            <button class="btn btn-sm btn-secondary" data-period="week" type="button">7 дней</button>
+            <button class="btn btn-sm btn-secondary" data-period="month" type="button">Месяц</button>
+          </div>
+        </div>
+        <div id="peopleList" class="people-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: ADD / EDIT SHOOT -->
+  <div id="shootModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="shootModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="shootModalTitle">Новая съёмка</h3>
+        <button class="btn btn-icon modal-close" data-close="shootModal" type="button" aria-label="Закрыть">✕</button>
+      </div>
+      <form id="shootForm" class="modal-body">
+        <input type="hidden" id="fShootId" />
+
+        <div class="form-row two-col">
+          <label class="field">
+            <span>Дата *</span>
+            <input id="fDate" type="date" required />
+          </label>
+          <label class="field">
+            <span>Время (или интервал)</span>
+            <input id="fTime" type="text" placeholder="11:00 или 09:00-13:00" list="timePresets" />
+            <datalist id="timePresets">
+              <option value="09:00"></option>
+              <option value="10:00"></option>
+              <option value="11:00"></option>
+              <option value="12:00"></option>
+              <option value="13:00"></option>
+              <option value="14:00"></option>
+              <option value="15:00"></option>
+              <option value="16:00"></option>
+              <option value="17:00"></option>
+              <option value="18:00"></option>
+            </datalist>
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Название / тема съёмки *</span>
+          <input id="fTitle" type="text" required placeholder="Например: Заседание комиссии НГСД" />
+        </label>
+
+        <div class="form-row two-col">
+          <label class="field">
+            <span>Статус</span>
+            <select id="fStatus">
+              <option value="В процессе">В процессе</option>
+              <option value="Выполнена">Выполнена</option>
+              <option value="Перенесена">Перенесена</option>
+              <option value="Отменена">Отменена</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Город / район</span>
+            <select id="fArea">
+              <option value="Норильск">Норильск</option>
+              <option value="Талнах">Талнах</option>
+              <option value="Кайеркан">Кайеркан</option>
+              <option value="Оганер">Оганер</option>
+              <option value="Дудинка">Дудинка</option>
+              <option value="Другое">Другое</option>
+            </select>
+          </label>
+        </div>
+
+        <!-- Live conflict & availability warning -->
+        <div id="conflictBox" class="conflict-box hidden"></div>
+
+        <div class="field">
+          <span>Операторы (можно выбрать нескольких)</span>
+          <div id="fOperatorsChips" class="chip-picker"></div>
+        </div>
+
+        <div class="field">
+          <span>Корреспонденты (можно выбрать нескольких)</span>
+          <div id="fCorrespondentsChips" class="chip-picker"></div>
+        </div>
+
+        <div class="field">
+          <span>Продюсер / ответственный</span>
+          <div id="fProducersChips" class="chip-picker"></div>
+        </div>
+
+        <label class="field">
+          <span>Контактное лицо и телефон</span>
+          <input id="fContact" type="text" placeholder="Имя, +7 913 ..." />
+        </label>
+
+        <label class="field">
+          <span>Адрес, оборудование, доп. инфо</span>
+          <textarea id="fNotes" rows="2" placeholder="Адрес, петли, комментарии..."></textarea>
+        </label>
+
+        <div class="modal-footer">
+          <div class="footer-left">
+            <button id="btnDeleteShoot" class="btn btn-danger hidden" type="button">Удалить</button>
+          </div>
+          <div class="footer-right">
+            <button class="btn btn-ghost" data-close="shootModal" type="button">Отмена</button>
+            <button id="btnSaveShoot" class="btn btn-primary" type="submit">Сохранить</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD / EDIT AVAILABILITY -->
+  <div id="availModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="availModalTitle">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3 id="availModalTitle">Занятость сотрудника</h3>
+        <button class="btn btn-icon modal-close" data-close="availModal" type="button" aria-label="Закрыть">✕</button>
+      </div>
+      <form id="availForm" class="modal-body">
+        <input type="hidden" id="fAvailId" />
+        <label class="field">
+          <span>Дата *</span>
+          <input id="fAvailDate" type="date" required />
+        </label>
+        <label class="field">
+          <span>Сотрудник *</span>
+          <select id="fAvailPerson" required></select>
+        </label>
+        <label class="field">
+          <span>Роль</span>
+          <select id="fAvailRole">
+            <option value="Оператор">Оператор</option>
+            <option value="Корреспондент">Корреспондент</option>
+            <option value="Продюсер">Продюсер</option>
+          </select>
+        </label>
+        <div class="field">
+          <span>Быстрый выбор</span>
+          <div class="preset-pills" id="availPresets">
+            <button type="button" class="pill" data-text="Выходной">Выходной</button>
+            <button type="button" class="pill" data-text="До 16:30">До 16:30</button>
+            <button type="button" class="pill" data-text="С 12:00">С 12:00</button>
+            <button type="button" class="pill" data-text="Отгул за переработку">Отгул</button>
+          </div>
+        </div>
+        <label class="field">
+          <span>Комментарий *</span>
+          <input id="fAvailComment" type="text" required placeholder="Например: Выходной за 08.12" />
+        </label>
+        <div class="modal-footer">
+          <div class="footer-left">
+            <button id="btnDeleteAvail" class="btn btn-danger hidden" type="button">Удалить</button>
+          </div>
+          <div class="footer-right">
+            <button class="btn btn-ghost" data-close="availModal" type="button">Отмена</button>
+            <button class="btn btn-primary" type="submit">Сохранить</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: SETTINGS -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3 id="settingsModalTitle">Подключение Google Таблицы</h3>
+        <button class="btn btn-icon modal-close" data-close="settingsModal" type="button" aria-label="Закрыть">✕</button>
+      </div>
+      <form id="settingsForm" class="modal-body">
+        <label class="field">
+          <span>URL Веб-приложения (Google Apps Script)</span>
+          <input id="fApiUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+        </label>
+        <label class="field">
+          <span>Ссылка на саму Google Таблицу</span>
+          <input id="fSheetUrl" type="url" placeholder="https://docs.google.com/spreadsheets/d/..." />
+        </label>
+        <p class="hint">
+          Если указать URL прямо в файле <code>config.js</code> на GitHub, он заработает сразу у всех сотрудников без ручной настройки.
+        </p>
+        <div class="modal-footer">
+          <button id="btnClearLocalApi" class="btn btn-ghost" type="button">Сбросить</button>
+          <div class="footer-right">
+            <button class="btn btn-ghost" data-close="settingsModal" type="button">Закрыть</button>
+            <button class="btn btn-primary" type="submit">Сохранить</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
