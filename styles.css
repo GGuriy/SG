@@ -61,6 +61,7 @@ html, body {
   -webkit-font-smoothing: antialiased; overflow-x: hidden;
 }
 .hidden { display: none !important; }
+.is-saving .modal button[type="submit"] { opacity: 0.55; pointer-events: none; }
 
 .app-shell { max-width: 1220px; margin: 0 auto; padding: 12px 16px 64px; }
 

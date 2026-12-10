@@ -36,6 +36,33 @@
     bindEvents();
     updateSheetLink();
     loadInitialData();
+    bindGlobalUx();
+  }
+
+  function bindGlobalUx() {
+    // Esc closes the top-most open modal
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      document.querySelectorAll('.modal-backdrop:not(.hidden)').forEach(m => closeModal(m.id));
+    });
+
+    // Whole date pill opens the native picker (desktop browsers only open it via the tiny icon otherwise)
+    el.dayPicker.addEventListener('click', () => {
+      try { if (el.dayPicker.showPicker) el.dayPicker.showPicker(); } catch (_) {}
+    });
+
+    // Auto-refresh so colleagues' edits show up without pressing ↻
+    let lastSync = Date.now();
+    const maybeRefresh = () => {
+      if (document.hidden || !getToken() || state.saving) return;
+      if (document.querySelector('.modal-backdrop:not(.hidden)')) return;
+      if (Date.now() - lastSync < 30000) return;
+      lastSync = Date.now();
+      fetchRemoteData(false);
+    };
+    document.addEventListener('visibilitychange', maybeRefresh);
+    window.addEventListener('focus', maybeRefresh);
+    setInterval(maybeRefresh, 60000);
   }
 
   function cacheDom() {
@@ -391,11 +418,10 @@
     }
 
     setSyncStatus('syncing', 'Сохранение...');
+    if (state.saving) return false;
+    state.saving = true;
+    document.body.classList.add('is-saving');
     try {
-      const res = await fetch(apiUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(Object.assign({ action: action, token: token }, payload))
       });
       const data = await res.json();
       if (data.unauthorized) {
@@ -413,6 +439,9 @@
       setSyncStatus('error', 'Ошибка сохранения');
       showToast('Ошибка: ' + err.message);
       return false;
+    } finally {
+      state.saving = false;
+      document.body.classList.remove('is-saving');
     }
   }
 

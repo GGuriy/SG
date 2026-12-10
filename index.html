@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Расписание съёмок — Новостная редакция</title>
+  <title>Ð Ð°ÑÐ¿Ð¸ÑÐ°Ð½Ð¸Ðµ ÑÑŠÑ‘Ð¼Ð¾Ðº â€” ÐÐ¾Ð²Ð¾ÑÑ‚Ð½Ð°Ñ Ñ€ÐµÐ´Ð°ÐºÑ†Ð¸Ñ</title>
   <script>
     (function () {
       try {
@@ -14,7 +14,7 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=7" />
+  <link rel="stylesheet" href="styles.css?v=8" />
 </head>
 <body>
   <!-- AUTH SCREEN (blocks all data until logged in) -->
@@ -23,28 +23,28 @@
       <div class="auth-head">
         <div class="brand">
           <span class="brand-dot" aria-hidden="true"></span>
-          <h1>Расписание съёмок</h1>
+          <h1>Ð Ð°ÑÐ¿Ð¸ÑÐ°Ð½Ð¸Ðµ ÑÑŠÑ‘Ð¼Ð¾Ðº</h1>
         </div>
-        <button id="btnAuthTheme" class="btn btn-icon" type="button" title="Сменить тему" aria-label="Сменить тему">☀️</button>
+        <button id="btnAuthTheme" class="btn btn-icon" type="button" title="Ð¡Ð¼ÐµÐ½Ð¸Ñ‚ÑŒ Ñ‚ÐµÐ¼Ñƒ" aria-label="Ð¡Ð¼ÐµÐ½Ð¸Ñ‚ÑŒ Ñ‚ÐµÐ¼Ñƒ">â˜€ï¸</button>
       </div>
-      <p class="auth-sub">Войдите в свой профиль, чтобы посмотреть или изменить расписание</p>
+      <p class="auth-sub">Ð’Ð¾Ð¹Ð´Ð¸Ñ‚Ðµ Ð² ÑÐ²Ð¾Ð¹ Ð¿Ñ€Ð¾Ñ„Ð¸Ð»ÑŒ, Ñ‡Ñ‚Ð¾Ð±Ñ‹ Ð¿Ð¾ÑÐ¼Ð¾Ñ‚Ñ€ÐµÑ‚ÑŒ Ð¸Ð»Ð¸ Ð¸Ð·Ð¼ÐµÐ½Ð¸Ñ‚ÑŒ Ñ€Ð°ÑÐ¿Ð¸ÑÐ°Ð½Ð¸Ðµ</p>
 
       <form id="loginForm" class="auth-form">
         <label class="field">
-          <span>Логин или ФИО</span>
-          <input id="loginInput" type="text" required autocomplete="username" placeholder="Например: golubev или Голубев Юрий" />
+          <span>Ð›Ð¾Ð³Ð¸Ð½ Ð¸Ð»Ð¸ Ð¤Ð˜Ðž</span>
+          <input id="loginInput" type="text" required autocomplete="username" placeholder="ÐÐ°Ð¿Ñ€Ð¸Ð¼ÐµÑ€: golubev Ð¸Ð»Ð¸ Ð“Ð¾Ð»ÑƒÐ±ÐµÐ² Ð®Ñ€Ð¸Ð¹" />
         </label>
         <label class="field">
-          <span>Пароль / PIN</span>
-          <input id="passwordInput" type="password" required autocomplete="current-password" placeholder="••••" />
+          <span>ÐŸÐ°Ñ€Ð¾Ð»ÑŒ / PIN</span>
+          <input id="passwordInput" type="password" required autocomplete="current-password" placeholder="â€¢â€¢â€¢â€¢" />
         </label>
         <div id="loginError" class="conflict-box hidden"></div>
-        <button id="btnLoginSubmit" class="btn btn-primary auth-submit" type="submit">Войти</button>
+        <button id="btnLoginSubmit" class="btn btn-primary auth-submit" type="submit">Ð’Ð¾Ð¹Ñ‚Ð¸</button>
       </form>
 
       <div id="authNoApi" class="auth-footer hidden">
-        <span>URL таблицы ещё не подключён.</span>
-        <button id="btnAuthSettings" class="btn btn-ghost btn-sm" type="button">⚙ Настроить</button>
+        <span>URL Ñ‚Ð°Ð±Ð»Ð¸Ñ†Ñ‹ ÐµÑ‰Ñ‘ Ð½Ðµ Ð¿Ð¾Ð´ÐºÐ»ÑŽÑ‡Ñ‘Ð½.</span>
+        <button id="btnAuthSettings" class="btn btn-ghost btn-sm" type="button">âš™ ÐÐ°ÑÑ‚Ñ€Ð¾Ð¸Ñ‚ÑŒ</button>
       </div>
     </div>
   </section>
@@ -55,47 +55,47 @@
       <div class="topbar-left">
         <div class="brand">
           <span class="brand-dot" aria-hidden="true"></span>
-          <h1>Съёмки</h1>
+          <h1>Ð¡ÑŠÑ‘Ð¼ÐºÐ¸</h1>
         </div>
         <span id="userBadge" class="user-badge hidden"></span>
-        <span id="syncBadge" class="sync-badge sync-online" title="Статус синхронизации">Синхронизировано</span>
+        <span id="syncBadge" class="sync-badge sync-online" title="Ð¡Ñ‚Ð°Ñ‚ÑƒÑ ÑÐ¸Ð½Ñ…Ñ€Ð¾Ð½Ð¸Ð·Ð°Ñ†Ð¸Ð¸">Ð¡Ð¸Ð½Ñ…Ñ€Ð¾Ð½Ð¸Ð·Ð¸Ñ€Ð¾Ð²Ð°Ð½Ð¾</span>
       </div>
 
       <div class="topbar-actions">
-        <a id="sheetLink" class="btn btn-ghost hide-xs" href="#" target="_blank" rel="noopener">Таблица ↗</a>
-        <button id="btnAddAvail" class="btn btn-secondary" type="button">+ Занятость</button>
-        <button id="btnAddShoot" class="btn btn-primary hide-xs" type="button">+ Съёмка</button>
-        <button id="btnTheme" class="btn btn-icon" type="button" title="Сменить тему" aria-label="Сменить тему">☀️</button>
-        <button id="btnLogout" class="btn btn-icon" type="button" title="Выйти из профиля" aria-label="Выйти">⎋</button>
-        <button id="btnSettings" class="btn btn-icon" type="button" title="Настройки подключения" aria-label="Настройки">⚙</button>
+        <a id="sheetLink" class="btn btn-ghost hide-xs" href="#" target="_blank" rel="noopener">Ð¢Ð°Ð±Ð»Ð¸Ñ†Ð° â†—</a>
+        <button id="btnAddAvail" class="btn btn-secondary" type="button">+ Ð—Ð°Ð½ÑÑ‚Ð¾ÑÑ‚ÑŒ</button>
+        <button id="btnAddShoot" class="btn btn-primary hide-xs" type="button">+ Ð¡ÑŠÑ‘Ð¼ÐºÐ°</button>
+        <button id="btnTheme" class="btn btn-icon" type="button" title="Ð¡Ð¼ÐµÐ½Ð¸Ñ‚ÑŒ Ñ‚ÐµÐ¼Ñƒ" aria-label="Ð¡Ð¼ÐµÐ½Ð¸Ñ‚ÑŒ Ñ‚ÐµÐ¼Ñƒ">â˜€ï¸</button>
+        <button id="btnLogout" class="btn btn-icon" type="button" title="Ð’Ñ‹Ð¹Ñ‚Ð¸ Ð¸Ð· Ð¿Ñ€Ð¾Ñ„Ð¸Ð»Ñ" aria-label="Ð’Ñ‹Ð¹Ñ‚Ð¸">âŽ‹</button>
+        <button id="btnSettings" class="btn btn-icon" type="button" title="ÐÐ°ÑÑ‚Ñ€Ð¾Ð¹ÐºÐ¸ Ð¿Ð¾Ð´ÐºÐ»ÑŽÑ‡ÐµÐ½Ð¸Ñ" aria-label="ÐÐ°ÑÑ‚Ñ€Ð¾Ð¹ÐºÐ¸">âš™</button>
       </div>
     </header>
 
     <!-- Main Navigation + Global Filters -->
     <section class="controls-bar">
-      <nav class="tabs" role="tablist" aria-label="Режимы просмотра">
-        <button class="tab active" data-tab="day" role="tab" aria-selected="true">День</button>
-        <button class="tab" data-tab="month" role="tab" aria-selected="false">Месяц</button>
-        <button class="tab" data-tab="people" role="tab" aria-selected="false">Люди</button>
+      <nav class="tabs" role="tablist" aria-label="Ð ÐµÐ¶Ð¸Ð¼Ñ‹ Ð¿Ñ€Ð¾ÑÐ¼Ð¾Ñ‚Ñ€Ð°">
+        <button class="tab active" data-tab="day" role="tab" aria-selected="true">Ð”ÐµÐ½ÑŒ</button>
+        <button class="tab" data-tab="month" role="tab" aria-selected="false">ÐœÐµÑÑÑ†</button>
+        <button class="tab" data-tab="people" role="tab" aria-selected="false">Ð›ÑŽÐ´Ð¸</button>
       </nav>
 
       <div class="filters">
-        <button id="btnMyShoots" class="btn btn-secondary btn-sm" type="button">Мои съёмки</button>
+        <button id="btnMyShoots" class="btn btn-secondary btn-sm" type="button">ÐœÐ¾Ð¸ ÑÑŠÑ‘Ð¼ÐºÐ¸</button>
         <div class="search-wrap">
-          <input id="searchInput" type="search" placeholder="Поиск: тема, адрес, контакт..." autocomplete="off" />
+          <input id="searchInput" type="search" placeholder="ÐŸÐ¾Ð¸ÑÐº: Ñ‚ÐµÐ¼Ð°, Ð°Ð´Ñ€ÐµÑ, ÐºÐ¾Ð½Ñ‚Ð°ÐºÑ‚..." autocomplete="off" />
         </div>
-        <select id="personFilter" aria-label="Фильтр по сотруднику">
-          <option value="">Сотрудник: все</option>
+        <select id="personFilter" aria-label="Ð¤Ð¸Ð»ÑŒÑ‚Ñ€ Ð¿Ð¾ ÑÐ¾Ñ‚Ñ€ÑƒÐ´Ð½Ð¸ÐºÑƒ">
+          <option value="">Ð¡Ð¾Ñ‚Ñ€ÑƒÐ´Ð½Ð¸Ðº: Ð²ÑÐµ</option>
         </select>
-        <select id="areaFilter" aria-label="Фильтр по району">
-          <option value="">Район: все</option>
-          <option value="Норильск">Норильск</option>
-          <option value="Талнах">Талнах</option>
-          <option value="Кайеркан">Кайеркан</option>
-          <option value="Оганер">Оганер</option>
-          <option value="Дудинка">Дудинка</option>
+        <select id="areaFilter" aria-label="Ð¤Ð¸Ð»ÑŒÑ‚Ñ€ Ð¿Ð¾ Ñ€Ð°Ð¹Ð¾Ð½Ñƒ">
+          <option value="">Ð Ð°Ð¹Ð¾Ð½: Ð²ÑÐµ</option>
+          <option value="ÐÐ¾Ñ€Ð¸Ð»ÑŒÑÐº">ÐÐ¾Ñ€Ð¸Ð»ÑŒÑÐº</option>
+          <option value="Ð¢Ð°Ð»Ð½Ð°Ñ…">Ð¢Ð°Ð»Ð½Ð°Ñ…</option>
+          <option value="ÐšÐ°Ð¹ÐµÑ€ÐºÐ°Ð½">ÐšÐ°Ð¹ÐµÑ€ÐºÐ°Ð½</option>
+          <option value="ÐžÐ³Ð°Ð½ÐµÑ€">ÐžÐ³Ð°Ð½ÐµÑ€</option>
+          <option value="Ð”ÑƒÐ´Ð¸Ð½ÐºÐ°">Ð”ÑƒÐ´Ð¸Ð½ÐºÐ°</option>
         </select>
-        <button id="btnRefresh" class="btn btn-ghost btn-sm" type="button" title="Обновить из таблицы">↻</button>
+        <button id="btnRefresh" class="btn btn-ghost btn-sm" type="button" title="ÐžÐ±Ð½Ð¾Ð²Ð¸Ñ‚ÑŒ Ð¸Ð· Ñ‚Ð°Ð±Ð»Ð¸Ñ†Ñ‹">â†»</button>
       </div>
     </section>
 
@@ -105,16 +105,16 @@
       <section id="view-day" class="view active">
         <div class="date-toolbar">
           <div class="date-nav">
-            <button id="btnPrevDay" class="btn btn-secondary btn-sm" type="button" aria-label="Предыдущий день">←</button>
-            <button id="btnToday" class="btn btn-secondary btn-sm" type="button">Сегодня</button>
-            <button id="btnTomorrow" class="btn btn-secondary btn-sm" type="button">Завтра</button>
-            <button id="btnNextDay" class="btn btn-secondary btn-sm" type="button" aria-label="Следующий день">→</button>
+            <button id="btnPrevDay" class="btn btn-secondary btn-sm" type="button" aria-label="ÐŸÑ€ÐµÐ´Ñ‹Ð´ÑƒÑ‰Ð¸Ð¹ Ð´ÐµÐ½ÑŒ">â†</button>
+            <button id="btnToday" class="btn btn-secondary btn-sm" type="button">Ð¡ÐµÐ³Ð¾Ð´Ð½Ñ</button>
+            <button id="btnTomorrow" class="btn btn-secondary btn-sm" type="button">Ð—Ð°Ð²Ñ‚Ñ€Ð°</button>
+            <button id="btnNextDay" class="btn btn-secondary btn-sm" type="button" aria-label="Ð¡Ð»ÐµÐ´ÑƒÑŽÑ‰Ð¸Ð¹ Ð´ÐµÐ½ÑŒ">â†’</button>
           </div>
           <div class="date-current">
-            <label class="date-picker-pill" title="Выбрать дату">
-              <span aria-hidden="true">📅</span>
+            <label class="date-picker-pill" title="Ð’Ñ‹Ð±Ñ€Ð°Ñ‚ÑŒ Ð´Ð°Ñ‚Ñƒ">
+              <span aria-hidden="true">ðŸ“…</span>
               <span id="dayHumanLabel" class="day-human-label"></span>
-              <input id="dayPicker" type="date" aria-label="Выбрать дату" />
+              <input id="dayPicker" type="date" aria-label="Ð’Ñ‹Ð±Ñ€Ð°Ñ‚ÑŒ Ð´Ð°Ñ‚Ñƒ" />
             </label>
           </div>
           <div id="dayStats" class="day-stats"></div>
@@ -123,8 +123,8 @@
         <!-- Availability block for selected day -->
         <div class="panel avail-panel">
           <div class="panel-header">
-            <h2>Занятость и выходные</h2>
-            <button id="btnAddAvailDay" class="btn btn-ghost btn-sm" type="button">+ Добавить</button>
+            <h2>Ð—Ð°Ð½ÑÑ‚Ð¾ÑÑ‚ÑŒ Ð¸ Ð²Ñ‹Ñ…Ð¾Ð´Ð½Ñ‹Ðµ</h2>
+            <button id="btnAddAvailDay" class="btn btn-ghost btn-sm" type="button">+ Ð”Ð¾Ð±Ð°Ð²Ð¸Ñ‚ÑŒ</button>
           </div>
           <div id="dayAvailList" class="avail-chips"></div>
         </div>
@@ -137,14 +137,14 @@
       <section id="view-month" class="view">
         <div class="date-toolbar">
           <div class="date-nav">
-            <button id="btnPrevMonth" class="btn btn-secondary btn-sm" type="button">←</button>
-            <button id="btnThisMonth" class="btn btn-secondary btn-sm" type="button">Текущий</button>
-            <button id="btnNextMonth" class="btn btn-secondary btn-sm" type="button">→</button>
+            <button id="btnPrevMonth" class="btn btn-secondary btn-sm" type="button">â†</button>
+            <button id="btnThisMonth" class="btn btn-secondary btn-sm" type="button">Ð¢ÐµÐºÑƒÑ‰Ð¸Ð¹</button>
+            <button id="btnNextMonth" class="btn btn-secondary btn-sm" type="button">â†’</button>
             <h2 id="monthLabel" class="month-title"></h2>
           </div>
           <div class="view-switch">
-            <button id="btnMonthGrid" class="btn btn-sm btn-secondary active" type="button">Календарь</button>
-            <button id="btnMonthList" class="btn btn-sm btn-secondary" type="button">Список</button>
+            <button id="btnMonthGrid" class="btn btn-sm btn-secondary active" type="button">ÐšÐ°Ð»ÐµÐ½Ð´Ð°Ñ€ÑŒ</button>
+            <button id="btnMonthList" class="btn btn-sm btn-secondary" type="button">Ð¡Ð¿Ð¸ÑÐ¾Ðº</button>
           </div>
         </div>
 
@@ -157,15 +157,15 @@
       <section id="view-people" class="view">
         <div class="date-toolbar">
           <div class="role-pills" id="peopleRolePills">
-            <button class="pill active" data-role="all" type="button">Все</button>
-            <button class="pill" data-role="Оператор" type="button">Операторы</button>
-            <button class="pill" data-role="Корреспондент" type="button">Корреспонденты</button>
-            <button class="pill" data-role="Продюсер" type="button">Продюсеры</button>
+            <button class="pill active" data-role="all" type="button">Ð’ÑÐµ</button>
+            <button class="pill" data-role="ÐžÐ¿ÐµÑ€Ð°Ñ‚Ð¾Ñ€" type="button">ÐžÐ¿ÐµÑ€Ð°Ñ‚Ð¾Ñ€Ñ‹</button>
+            <button class="pill" data-role="ÐšÐ¾Ñ€Ñ€ÐµÑÐ¿Ð¾Ð½Ð´ÐµÐ½Ñ‚" type="button">ÐšÐ¾Ñ€Ñ€ÐµÑÐ¿Ð¾Ð½Ð´ÐµÐ½Ñ‚Ñ‹</button>
+            <button class="pill" data-role="ÐŸÑ€Ð¾Ð´ÑŽÑÐµÑ€" type="button">ÐŸÑ€Ð¾Ð´ÑŽÑÐµÑ€Ñ‹</button>
           </div>
           <div class="view-switch" id="peoplePeriodSwitch">
-            <button class="btn btn-sm btn-secondary active" data-period="day" type="button">Выбранный день</button>
-            <button class="btn btn-sm btn-secondary" data-period="week" type="button">7 дней</button>
-            <button class="btn btn-sm btn-secondary" data-period="month" type="button">Месяц</button>
+            <button class="btn btn-sm btn-secondary active" data-period="day" type="button">Ð’Ñ‹Ð±Ñ€Ð°Ð½Ð½Ñ‹Ð¹ Ð´ÐµÐ½ÑŒ</button>
+            <button class="btn btn-sm btn-secondary" data-period="week" type="button">7 Ð´Ð½ÐµÐ¹</button>
+            <button class="btn btn-sm btn-secondary" data-period="month" type="button">ÐœÐµÑÑÑ†</button>
           </div>
         </div>
         <div id="peopleList" class="people-grid"></div>
@@ -177,20 +177,20 @@
   <div id="shootModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="shootModalTitle">
     <div class="modal">
       <div class="modal-header">
-        <h3 id="shootModalTitle">Новая съёмка</h3>
-        <button class="btn btn-icon modal-close" data-close="shootModal" type="button" aria-label="Закрыть">✕</button>
+        <h3 id="shootModalTitle">ÐÐ¾Ð²Ð°Ñ ÑÑŠÑ‘Ð¼ÐºÐ°</h3>
+        <button class="btn btn-icon modal-close" data-close="shootModal" type="button" aria-label="Ð—Ð°ÐºÑ€Ñ‹Ñ‚ÑŒ">âœ•</button>
       </div>
       <form id="shootForm" class="modal-body">
         <input type="hidden" id="fShootId" />
 
         <div class="form-row two-col">
           <label class="field">
-            <span>Дата *</span>
+            <span>Ð”Ð°Ñ‚Ð° *</span>
             <input id="fDate" type="date" required />
           </label>
           <label class="field">
-            <span>Время (или интервал)</span>
-            <input id="fTime" type="text" placeholder="11:00 или 09:00-13:00" list="timePresets" />
+            <span>Ð’Ñ€ÐµÐ¼Ñ (Ð¸Ð»Ð¸ Ð¸Ð½Ñ‚ÐµÑ€Ð²Ð°Ð»)</span>
+            <input id="fTime" type="text" placeholder="11:00 Ð¸Ð»Ð¸ 09:00-13:00" list="timePresets" />
             <datalist id="timePresets">
               <option value="09:00"></option>
               <option value="10:00"></option>
@@ -207,29 +207,29 @@
         </div>
 
         <label class="field">
-          <span>Название / тема съёмки *</span>
-          <input id="fTitle" type="text" required placeholder="Например: Заседание комиссии НГСД" />
+          <span>ÐÐ°Ð·Ð²Ð°Ð½Ð¸Ðµ / Ñ‚ÐµÐ¼Ð° ÑÑŠÑ‘Ð¼ÐºÐ¸ *</span>
+          <input id="fTitle" type="text" required placeholder="ÐÐ°Ð¿Ñ€Ð¸Ð¼ÐµÑ€: Ð—Ð°ÑÐµÐ´Ð°Ð½Ð¸Ðµ ÐºÐ¾Ð¼Ð¸ÑÑÐ¸Ð¸ ÐÐ“Ð¡Ð”" />
         </label>
 
         <div class="form-row two-col">
           <label class="field">
-            <span>Статус</span>
+            <span>Ð¡Ñ‚Ð°Ñ‚ÑƒÑ</span>
             <select id="fStatus">
-              <option value="В процессе">В процессе</option>
-              <option value="Выполнена">Выполнена</option>
-              <option value="Перенесена">Перенесена</option>
-              <option value="Отменена">Отменена</option>
+              <option value="Ð’ Ð¿Ñ€Ð¾Ñ†ÐµÑÑÐµ">Ð’ Ð¿Ñ€Ð¾Ñ†ÐµÑÑÐµ</option>
+              <option value="Ð’Ñ‹Ð¿Ð¾Ð»Ð½ÐµÐ½Ð°">Ð’Ñ‹Ð¿Ð¾Ð»Ð½ÐµÐ½Ð°</option>
+              <option value="ÐŸÐµÑ€ÐµÐ½ÐµÑÐµÐ½Ð°">ÐŸÐµÑ€ÐµÐ½ÐµÑÐµÐ½Ð°</option>
+              <option value="ÐžÑ‚Ð¼ÐµÐ½ÐµÐ½Ð°">ÐžÑ‚Ð¼ÐµÐ½ÐµÐ½Ð°</option>
             </select>
           </label>
           <label class="field">
-            <span>Город / район</span>
+            <span>Ð“Ð¾Ñ€Ð¾Ð´ / Ñ€Ð°Ð¹Ð¾Ð½</span>
             <select id="fArea">
-              <option value="Норильск">Норильск</option>
-              <option value="Талнах">Талнах</option>
-              <option value="Кайеркан">Кайеркан</option>
-              <option value="Оганер">Оганер</option>
-              <option value="Дудинка">Дудинка</option>
-              <option value="Другое">Другое</option>
+              <option value="ÐÐ¾Ñ€Ð¸Ð»ÑŒÑÐº">ÐÐ¾Ñ€Ð¸Ð»ÑŒÑÐº</option>
+              <option value="Ð¢Ð°Ð»Ð½Ð°Ñ…">Ð¢Ð°Ð»Ð½Ð°Ñ…</option>
+              <option value="ÐšÐ°Ð¹ÐµÑ€ÐºÐ°Ð½">ÐšÐ°Ð¹ÐµÑ€ÐºÐ°Ð½</option>
+              <option value="ÐžÐ³Ð°Ð½ÐµÑ€">ÐžÐ³Ð°Ð½ÐµÑ€</option>
+              <option value="Ð”ÑƒÐ´Ð¸Ð½ÐºÐ°">Ð”ÑƒÐ´Ð¸Ð½ÐºÐ°</option>
+              <option value="Ð”Ñ€ÑƒÐ³Ð¾Ðµ">Ð”Ñ€ÑƒÐ³Ð¾Ðµ</option>
             </select>
           </label>
         </div>
@@ -238,37 +238,37 @@
         <div id="conflictBox" class="conflict-box hidden"></div>
 
         <div class="field">
-          <span>Операторы (можно выбрать нескольких)</span>
+          <span>ÐžÐ¿ÐµÑ€Ð°Ñ‚Ð¾Ñ€Ñ‹ (Ð¼Ð¾Ð¶Ð½Ð¾ Ð²Ñ‹Ð±Ñ€Ð°Ñ‚ÑŒ Ð½ÐµÑÐºÐ¾Ð»ÑŒÐºÐ¸Ñ…)</span>
           <div id="fOperatorsChips" class="chip-picker"></div>
         </div>
 
         <div class="field">
-          <span>Корреспонденты (можно выбрать нескольких)</span>
+          <span>ÐšÐ¾Ñ€Ñ€ÐµÑÐ¿Ð¾Ð½Ð´ÐµÐ½Ñ‚Ñ‹ (Ð¼Ð¾Ð¶Ð½Ð¾ Ð²Ñ‹Ð±Ñ€Ð°Ñ‚ÑŒ Ð½ÐµÑÐºÐ¾Ð»ÑŒÐºÐ¸Ñ…)</span>
           <div id="fCorrespondentsChips" class="chip-picker"></div>
         </div>
 
         <div class="field">
-          <span>Продюсер / ответственный</span>
+          <span>ÐŸÑ€Ð¾Ð´ÑŽÑÐµÑ€ / Ð¾Ñ‚Ð²ÐµÑ‚ÑÑ‚Ð²ÐµÐ½Ð½Ñ‹Ð¹</span>
           <div id="fProducersChips" class="chip-picker"></div>
         </div>
 
         <label class="field">
-          <span>Контактное лицо и телефон</span>
-          <input id="fContact" type="text" placeholder="Имя, +7 913 ..." />
+          <span>ÐšÐ¾Ð½Ñ‚Ð°ÐºÑ‚Ð½Ð¾Ðµ Ð»Ð¸Ñ†Ð¾ Ð¸ Ñ‚ÐµÐ»ÐµÑ„Ð¾Ð½</span>
+          <input id="fContact" type="text" placeholder="Ð˜Ð¼Ñ, +7 913 ..." />
         </label>
 
         <label class="field">
-          <span>Адрес, оборудование, доп. инфо</span>
-          <textarea id="fNotes" rows="2" placeholder="Адрес, петли, комментарии..."></textarea>
+          <span>ÐÐ´Ñ€ÐµÑ, Ð¾Ð±Ð¾Ñ€ÑƒÐ´Ð¾Ð²Ð°Ð½Ð¸Ðµ, Ð´Ð¾Ð¿. Ð¸Ð½Ñ„Ð¾</span>
+          <textarea id="fNotes" rows="2" placeholder="ÐÐ´Ñ€ÐµÑ, Ð¿ÐµÑ‚Ð»Ð¸, ÐºÐ¾Ð¼Ð¼ÐµÐ½Ñ‚Ð°Ñ€Ð¸Ð¸..."></textarea>
         </label>
 
         <div class="modal-footer">
           <div class="footer-left">
-            <button id="btnDeleteShoot" class="btn btn-danger hidden" type="button">Удалить</button>
+            <button id="btnDeleteShoot" class="btn btn-danger hidden" type="button">Ð£Ð´Ð°Ð»Ð¸Ñ‚ÑŒ</button>
           </div>
           <div class="footer-right">
-            <button class="btn btn-ghost" data-close="shootModal" type="button">Отмена</button>
-            <button id="btnSaveShoot" class="btn btn-primary" type="submit">Сохранить</button>
+            <button class="btn btn-ghost" data-close="shootModal" type="button">ÐžÑ‚Ð¼ÐµÐ½Ð°</button>
+            <button id="btnSaveShoot" class="btn btn-primary" type="submit">Ð¡Ð¾Ñ…Ñ€Ð°Ð½Ð¸Ñ‚ÑŒ</button>
           </div>
         </div>
       </form>
@@ -279,47 +279,47 @@
   <div id="availModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="availModalTitle">
     <div class="modal modal-sm">
       <div class="modal-header">
-        <h3 id="availModalTitle">Занятость сотрудника</h3>
-        <button class="btn btn-icon modal-close" data-close="availModal" type="button" aria-label="Закрыть">✕</button>
+        <h3 id="availModalTitle">Ð—Ð°Ð½ÑÑ‚Ð¾ÑÑ‚ÑŒ ÑÐ¾Ñ‚Ñ€ÑƒÐ´Ð½Ð¸ÐºÐ°</h3>
+        <button class="btn btn-icon modal-close" data-close="availModal" type="button" aria-label="Ð—Ð°ÐºÑ€Ñ‹Ñ‚ÑŒ">âœ•</button>
       </div>
       <form id="availForm" class="modal-body">
         <input type="hidden" id="fAvailId" />
         <label class="field">
-          <span>Дата *</span>
+          <span>Ð”Ð°Ñ‚Ð° *</span>
           <input id="fAvailDate" type="date" required />
         </label>
         <label class="field">
-          <span>Сотрудник *</span>
+          <span>Ð¡Ð¾Ñ‚Ñ€ÑƒÐ´Ð½Ð¸Ðº *</span>
           <select id="fAvailPerson" required></select>
         </label>
         <label class="field">
-          <span>Роль</span>
+          <span>Ð Ð¾Ð»ÑŒ</span>
           <select id="fAvailRole">
-            <option value="Оператор">Оператор</option>
-            <option value="Корреспондент">Корреспондент</option>
-            <option value="Продюсер">Продюсер</option>
+            <option value="ÐžÐ¿ÐµÑ€Ð°Ñ‚Ð¾Ñ€">ÐžÐ¿ÐµÑ€Ð°Ñ‚Ð¾Ñ€</option>
+            <option value="ÐšÐ¾Ñ€Ñ€ÐµÑÐ¿Ð¾Ð½Ð´ÐµÐ½Ñ‚">ÐšÐ¾Ñ€Ñ€ÐµÑÐ¿Ð¾Ð½Ð´ÐµÐ½Ñ‚</option>
+            <option value="ÐŸÑ€Ð¾Ð´ÑŽÑÐµÑ€">ÐŸÑ€Ð¾Ð´ÑŽÑÐµÑ€</option>
           </select>
         </label>
         <div class="field">
-          <span>Быстрый выбор</span>
+          <span>Ð‘Ñ‹ÑÑ‚Ñ€Ñ‹Ð¹ Ð²Ñ‹Ð±Ð¾Ñ€</span>
           <div class="preset-pills" id="availPresets">
-            <button type="button" class="pill" data-text="Выходной">Выходной</button>
-            <button type="button" class="pill" data-text="До 16:30">До 16:30</button>
-            <button type="button" class="pill" data-text="С 12:00">С 12:00</button>
-            <button type="button" class="pill" data-text="Отгул за переработку">Отгул</button>
+            <button type="button" class="pill" data-text="Ð’Ñ‹Ñ…Ð¾Ð´Ð½Ð¾Ð¹">Ð’Ñ‹Ñ…Ð¾Ð´Ð½Ð¾Ð¹</button>
+            <button type="button" class="pill" data-text="Ð”Ð¾ 16:30">Ð”Ð¾ 16:30</button>
+            <button type="button" class="pill" data-text="Ð¡ 12:00">Ð¡ 12:00</button>
+            <button type="button" class="pill" data-text="ÐžÑ‚Ð³ÑƒÐ» Ð·Ð° Ð¿ÐµÑ€ÐµÑ€Ð°Ð±Ð¾Ñ‚ÐºÑƒ">ÐžÑ‚Ð³ÑƒÐ»</button>
           </div>
         </div>
         <label class="field">
-          <span>Комментарий *</span>
-          <input id="fAvailComment" type="text" required placeholder="Например: Выходной за 08.12" />
+          <span>ÐšÐ¾Ð¼Ð¼ÐµÐ½Ñ‚Ð°Ñ€Ð¸Ð¹ *</span>
+          <input id="fAvailComment" type="text" required placeholder="ÐÐ°Ð¿Ñ€Ð¸Ð¼ÐµÑ€: Ð’Ñ‹Ñ…Ð¾Ð´Ð½Ð¾Ð¹ Ð·Ð° 08.12" />
         </label>
         <div class="modal-footer">
           <div class="footer-left">
-            <button id="btnDeleteAvail" class="btn btn-danger hidden" type="button">Удалить</button>
+            <button id="btnDeleteAvail" class="btn btn-danger hidden" type="button">Ð£Ð´Ð°Ð»Ð¸Ñ‚ÑŒ</button>
           </div>
           <div class="footer-right">
-            <button class="btn btn-ghost" data-close="availModal" type="button">Отмена</button>
-            <button class="btn btn-primary" type="submit">Сохранить</button>
+            <button class="btn btn-ghost" data-close="availModal" type="button">ÐžÑ‚Ð¼ÐµÐ½Ð°</button>
+            <button class="btn btn-primary" type="submit">Ð¡Ð¾Ñ…Ñ€Ð°Ð½Ð¸Ñ‚ÑŒ</button>
           </div>
         </div>
       </form>
@@ -330,26 +330,26 @@
   <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
     <div class="modal modal-sm">
       <div class="modal-header">
-        <h3 id="settingsModalTitle">Подключение Google Таблицы</h3>
-        <button class="btn btn-icon modal-close" data-close="settingsModal" type="button" aria-label="Закрыть">✕</button>
+        <h3 id="settingsModalTitle">ÐŸÐ¾Ð´ÐºÐ»ÑŽÑ‡ÐµÐ½Ð¸Ðµ Google Ð¢Ð°Ð±Ð»Ð¸Ñ†Ñ‹</h3>
+        <button class="btn btn-icon modal-close" data-close="settingsModal" type="button" aria-label="Ð—Ð°ÐºÑ€Ñ‹Ñ‚ÑŒ">âœ•</button>
       </div>
       <form id="settingsForm" class="modal-body">
         <label class="field">
-          <span>URL Веб-приложения (Google Apps Script)</span>
+          <span>URL Ð’ÐµÐ±-Ð¿Ñ€Ð¸Ð»Ð¾Ð¶ÐµÐ½Ð¸Ñ (Google Apps Script)</span>
           <input id="fApiUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
         </label>
         <label class="field">
-          <span>Ссылка на саму Google Таблицу</span>
+          <span>Ð¡ÑÑ‹Ð»ÐºÐ° Ð½Ð° ÑÐ°Ð¼Ñƒ Google Ð¢Ð°Ð±Ð»Ð¸Ñ†Ñƒ</span>
           <input id="fSheetUrl" type="url" placeholder="https://docs.google.com/spreadsheets/d/..." />
         </label>
         <p class="hint">
-          Если указать URL прямо в файле <code>config.js</code> на GitHub, он заработает сразу у всех сотрудников без ручной настройки.
+          Ð•ÑÐ»Ð¸ ÑƒÐºÐ°Ð·Ð°Ñ‚ÑŒ URL Ð¿Ñ€ÑÐ¼Ð¾ Ð² Ñ„Ð°Ð¹Ð»Ðµ <code>config.js</code> Ð½Ð° GitHub, Ð¾Ð½ Ð·Ð°Ñ€Ð°Ð±Ð¾Ñ‚Ð°ÐµÑ‚ ÑÑ€Ð°Ð·Ñƒ Ñƒ Ð²ÑÐµÑ… ÑÐ¾Ñ‚Ñ€ÑƒÐ´Ð½Ð¸ÐºÐ¾Ð² Ð±ÐµÐ· Ñ€ÑƒÑ‡Ð½Ð¾Ð¹ Ð½Ð°ÑÑ‚Ñ€Ð¾Ð¹ÐºÐ¸.
         </p>
         <div class="modal-footer">
-          <button id="btnClearLocalApi" class="btn btn-ghost" type="button">Сбросить</button>
+          <button id="btnClearLocalApi" class="btn btn-ghost" type="button">Ð¡Ð±Ñ€Ð¾ÑÐ¸Ñ‚ÑŒ</button>
           <div class="footer-right">
-            <button class="btn btn-ghost" data-close="settingsModal" type="button">Закрыть</button>
-            <button class="btn btn-primary" type="submit">Сохранить</button>
+            <button class="btn btn-ghost" data-close="settingsModal" type="button">Ð—Ð°ÐºÑ€Ñ‹Ñ‚ÑŒ</button>
+            <button class="btn btn-primary" type="submit">Ð¡Ð¾Ñ…Ñ€Ð°Ð½Ð¸Ñ‚ÑŒ</button>
           </div>
         </div>
       </form>
@@ -357,27 +357,28 @@
   </div>
 
   <!-- MOBILE BOTTOM NAV -->
-  <nav id="mobileBottomNav" class="mobile-bottom-nav hidden" aria-label="Мобильная навигация">
+  <nav id="mobileBottomNav" class="mobile-bottom-nav hidden" aria-label="ÐœÐ¾Ð±Ð¸Ð»ÑŒÐ½Ð°Ñ Ð½Ð°Ð²Ð¸Ð³Ð°Ñ†Ð¸Ñ">
     <button class="mb-nav-btn active" data-tab="day" type="button">
-      <span class="mb-ico">📋</span>
-      <span>День</span>
+      <span class="mb-ico">ðŸ“‹</span>
+      <span>Ð”ÐµÐ½ÑŒ</span>
     </button>
     <button class="mb-nav-btn" data-tab="month" type="button">
-      <span class="mb-ico">📅</span>
-      <span>Месяц</span>
+      <span class="mb-ico">ðŸ“…</span>
+      <span>ÐœÐµÑÑÑ†</span>
     </button>
     <button class="mb-nav-btn" data-tab="people" type="button">
-      <span class="mb-ico">👥</span>
-      <span>Люди</span>
+      <span class="mb-ico">ðŸ‘¥</span>
+      <span>Ð›ÑŽÐ´Ð¸</span>
     </button>
     <button id="btnMobileAddShoot" class="mb-nav-add" type="button">
-      <span>+ Съёмка</span>
+      <span>+ Ð¡ÑŠÑ‘Ð¼ÐºÐ°</span>
     </button>
   </nav>
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="config.js?v=7"></script>
-  <script src="app.js?v=7"></script>
+  <script src="config.js?v=8"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>
+
