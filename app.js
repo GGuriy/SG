@@ -4,6 +4,7 @@
   const STORAGE_CACHE_KEY = 'shoot_schedule_cache_v1';
   const STORAGE_API_KEY = 'shoot_schedule_api_url';
   const STORAGE_SHEET_KEY = 'shoot_schedule_sheet_url';
+  const STORAGE_THEME_KEY = 'shoot_schedule_theme';
 
   const DEMO_DATA = {
     updatedAt: new Date().toISOString(),
@@ -49,6 +50,7 @@
 
   function init() {
     cacheDom();
+    applyTheme(localStorage.getItem(STORAGE_THEME_KEY) || 'dark');
     bindEvents();
     updateSheetLink();
     loadInitialData();
@@ -56,7 +58,7 @@
 
   function cacheDom() {
     const ids = [
-      'syncBadge', 'sheetLink', 'btnAddAvail', 'btnAddShoot', 'btnSettings',
+      'syncBadge', 'sheetLink', 'btnAddAvail', 'btnAddShoot', 'btnTheme', 'btnSettings',
       'setupBanner', 'btnOpenSettingsFromBanner', 'searchInput', 'personFilter', 'areaFilter', 'btnRefresh',
       'btnPrevDay', 'btnToday', 'btnTomorrow', 'btnNextDay', 'dayPicker', 'dayHumanLabel', 'dayStats',
       'btnAddAvailDay', 'dayAvailList', 'dayShootsList',
@@ -146,7 +148,11 @@
     el.btnAddAvail.addEventListener('click', () => openAvailModal());
     el.btnAddAvailDay.addEventListener('click', () => openAvailModal(null, state.selectedDateIso));
 
-    // Settings
+    // Theme & Settings
+    el.btnTheme.addEventListener('click', () => {
+      const current = document.documentElement.getAttribute('data-theme') || 'dark';
+      applyTheme(current === 'dark' ? 'light' : 'dark');
+    });
     el.btnSettings.addEventListener('click', openSettingsModal);
     el.btnOpenSettingsFromBanner.addEventListener('click', openSettingsModal);
     el.settingsForm.addEventListener('submit', saveSettings);
@@ -845,6 +851,16 @@
     closeModal('settingsModal');
     loadInitialData();
     showToast('Настройки сохранены');
+  }
+
+  function applyTheme(theme) {
+    const t = theme === 'light' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', t);
+    localStorage.setItem(STORAGE_THEME_KEY, t);
+    if (el.btnTheme) {
+      el.btnTheme.textContent = t === 'dark' ? '☀️' : '🌙';
+      el.btnTheme.title = t === 'dark' ? 'Светлая тема' : 'Тёмная тема';
+    }
   }
 
   function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
