@@ -14,7 +14,7 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=5" />
+  <link rel="stylesheet" href="styles.css?v=6" />
 </head>
 <body>
   <!-- AUTH SCREEN (blocks all data until logged in) -->
@@ -64,7 +64,7 @@
       <div class="topbar-actions">
         <a id="sheetLink" class="btn btn-ghost hide-xs" href="#" target="_blank" rel="noopener">Таблица ↗</a>
         <button id="btnAddAvail" class="btn btn-secondary" type="button">+ Занятость</button>
-        <button id="btnAddShoot" class="btn btn-primary" type="button">+ Съёмка</button>
+        <button id="btnAddShoot" class="btn btn-primary hide-xs" type="button">+ Съёмка</button>
         <button id="btnTheme" class="btn btn-icon" type="button" title="Сменить тему" aria-label="Сменить тему">☀️</button>
         <button id="btnLogout" class="btn btn-icon" type="button" title="Выйти из профиля" aria-label="Выйти">⎋</button>
         <button id="btnSettings" class="btn btn-icon" type="button" title="Настройки подключения" aria-label="Настройки">⚙</button>
@@ -111,8 +111,11 @@
             <button id="btnNextDay" class="btn btn-secondary btn-sm" type="button" aria-label="Следующий день">→</button>
           </div>
           <div class="date-current">
-            <input id="dayPicker" type="date" aria-label="Выбрать дату" />
-            <span id="dayHumanLabel" class="day-human-label"></span>
+            <label class="date-picker-pill" title="Выбрать дату">
+              <span aria-hidden="true">📅</span>
+              <span id="dayHumanLabel" class="day-human-label"></span>
+              <input id="dayPicker" type="date" aria-label="Выбрать дату" />
+            </label>
           </div>
           <div id="dayStats" class="day-stats"></div>
         </div>
@@ -146,6 +149,7 @@
         </div>
 
         <div id="monthGridWrap" class="calendar-wrap"></div>
+        <div id="monthDayPreview" class="month-day-preview"></div>
         <div id="monthListWrap" class="month-list hidden"></div>
       </section>
 
@@ -352,9 +356,28 @@
     </div>
   </div>
 
+  <!-- MOBILE BOTTOM NAV -->
+  <nav id="mobileBottomNav" class="mobile-bottom-nav hidden" aria-label="Мобильная навигация">
+    <button class="mb-nav-btn active" data-tab="day" type="button">
+      <span class="mb-ico">📋</span>
+      <span>День</span>
+    </button>
+    <button class="mb-nav-btn" data-tab="month" type="button">
+      <span class="mb-ico">📅</span>
+      <span>Месяц</span>
+    </button>
+    <button class="mb-nav-btn" data-tab="people" type="button">
+      <span class="mb-ico">👥</span>
+      <span>Люди</span>
+    </button>
+    <button id="btnMobileAddShoot" class="mb-nav-add" type="button">
+      <span>+ Съёмка</span>
+    </button>
+  </nav>
+
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="config.js?v=5"></script>
-  <script src="app.js?v=5"></script>
+  <script src="config.js?v=6"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

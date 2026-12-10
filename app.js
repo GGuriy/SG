@@ -47,7 +47,8 @@
       'btnPrevDay', 'btnToday', 'btnTomorrow', 'btnNextDay', 'dayPicker', 'dayHumanLabel', 'dayStats',
       'btnAddAvailDay', 'dayAvailList', 'dayShootsList',
       'btnPrevMonth', 'btnThisMonth', 'btnNextMonth', 'monthLabel', 'btnMonthGrid', 'btnMonthList',
-      'monthGridWrap', 'monthListWrap',
+      'monthGridWrap', 'monthDayPreview', 'monthListWrap',
+      'mobileBottomNav', 'btnMobileAddShoot',
       'peopleRolePills', 'peoplePeriodSwitch', 'peopleList',
       'shootModal', 'shootModalTitle', 'shootForm', 'fShootId', 'fDate', 'fTime', 'fTitle',
       'fStatus', 'fArea', 'conflictBox', 'fOperatorsChips', 'fCorrespondentsChips', 'fProducersChips',
@@ -60,10 +61,11 @@
   }
 
   function bindEvents() {
-    // Tabs
-    document.querySelectorAll('.tab').forEach(btn => {
+    // Tabs (desktop + mobile bottom nav)
+    document.querySelectorAll('.tab, .mb-nav-btn').forEach(btn => {
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
+    el.btnMobileAddShoot.addEventListener('click', () => openShootModal());
 
     // Auth
     el.loginForm.addEventListener('submit', handleLogin);
@@ -219,6 +221,7 @@
 
   function showAuthScreen(errorMsg) {
     el.appShell.classList.add('hidden');
+    el.mobileBottomNav.classList.add('hidden');
     el.authScreen.classList.remove('hidden');
     el.authNoApi.classList.toggle('hidden', Boolean(getApiUrl()));
     if (errorMsg) {
@@ -232,6 +235,7 @@
   function showAppShell() {
     el.authScreen.classList.add('hidden');
     el.appShell.classList.remove('hidden');
+    el.mobileBottomNav.classList.remove('hidden');
     if (state.user && state.user.name) {
       el.userBadge.textContent = state.user.name;
       el.userBadge.classList.remove('hidden');
@@ -445,10 +449,10 @@
 
   function switchTab(tab) {
     state.tab = tab;
-    document.querySelectorAll('.tab').forEach(b => {
+    document.querySelectorAll('.tab, .mb-nav-btn').forEach(b => {
       const active = b.dataset.tab === tab;
       b.classList.toggle('active', active);
-      b.setAttribute('aria-selected', String(active));
+      if (b.hasAttribute('aria-selected')) b.setAttribute('aria-selected', String(active));
     });
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
     document.getElementById('view-' + tab).classList.add('active');
@@ -592,12 +596,14 @@
 
     if (state.monthMode === 'list') {
       el.monthGridWrap.classList.add('hidden');
+      el.monthDayPreview.classList.add('hidden');
       el.monthListWrap.classList.remove('hidden');
       renderMonthList(shoots);
       return;
     }
 
     el.monthGridWrap.classList.remove('hidden');
+    el.monthDayPreview.classList.remove('hidden');
     el.monthListWrap.classList.add('hidden');
 
     const firstDay = new Date(state.selectedYear, state.selectedMonth, 1);
@@ -620,6 +626,7 @@
       const classes = ['cal-cell'];
       if (!isCurrentMonth) classes.push('other-month');
       if (ru === todayStr) classes.push('is-today');
+      if (iso === state.selectedDateIso) classes.push('is-selected');
 
       const itemsHtml = dayShoots.slice(0, 3).map(s => {
         const cls = s.status === 'Выполнена' ? 'done' : (s.status === 'Отменена' ? 'cancelled' : '');
@@ -628,25 +635,63 @@
       }).join('');
       const moreHtml = dayShoots.length > 3 ? `<div class="cal-more">+ ещё ${dayShoots.length - 3}</div>` : '';
 
+      const dotsHtml = dayShoots.slice(0, 4).map(s => {
+        const cls = s.status === 'Выполнена' ? 'done' : (s.status === 'Отменена' ? 'cancelled' : '');
+        return `<span class="cal-dot ${cls}"></span>`;
+      }).join('') + (dayShoots.length > 4 ? `<span class="cal-dot-count">+${dayShoots.length - 4}</span>` : '');
+
       html += `
         <div class="${classes.join(' ')}" data-cal-iso="${iso}">
           <div class="cal-cell-head">
             <span>${d.getDate()}</span>
-            ${dayAvailCount ? `<span class="cal-avail-dot" title="Выходные/ограничения">👤 ${dayAvailCount}</span>` : ''}
+            ${dayAvailCount ? `<span class="cal-avail-dot" title="Выходные/ограничения">👤${dayAvailCount}</span>` : ''}
           </div>
           <div class="cal-items">${itemsHtml}${moreHtml}</div>
+          <div class="cal-mobile-dots">${dotsHtml}</div>
         </div>
       `;
     }
     html += '</div>';
     el.monthGridWrap.innerHTML = html;
 
+    renderMonthDayPreview(shoots);
+
     el.monthGridWrap.querySelectorAll('[data-cal-iso]').forEach(cell => {
       cell.addEventListener('click', () => {
-        setDay(cell.dataset.calIso);
-        switchTab('day');
+        const iso = cell.dataset.calIso;
+        if (window.innerWidth <= 720) {
+          state.selectedDateIso = iso;
+          renderMonth();
+        } else {
+          setDay(iso);
+          switchTab('day');
+        }
       });
     });
+  }
+
+  function renderMonthDayPreview(shoots) {
+    const iso = state.selectedDateIso;
+    const ru = toRuDate(iso);
+    const dayShoots = sortShoots(shoots.filter(s => s.date === ru));
+
+    el.monthDayPreview.innerHTML = `
+      <div class="preview-header">
+        <span>${esc(ru)} · ${esc(formatHumanDate(iso))}</span>
+        <button type="button" class="btn btn-ghost btn-sm" id="btnPreviewOpenDay">Открыть день →</button>
+      </div>
+      <div class="shoots-grid">
+        ${dayShoots.length ? dayShoots.map(renderShootCard).join('') : '<div class="empty-state">На этот день съёмок нет</div>'}
+      </div>
+    `;
+    attachShootCardListeners(el.monthDayPreview);
+    const openBtn = document.getElementById('btnPreviewOpenDay');
+    if (openBtn) {
+      openBtn.addEventListener('click', () => {
+        setDay(iso);
+        switchTab('day');
+      });
+    }
   }
 
   function renderMonthList(shoots) {
