@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
@@ -8,6 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icon.svg" />
   <link rel="manifest" href="manifest.webmanifest" />
   <script>
     (function () {
@@ -19,7 +20,7 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=10" />
+  <link rel="stylesheet" href="styles.css?v=12" />
 </head>
 <body>
   <!-- AUTH SCREEN (blocks all data until logged in) -->
@@ -197,7 +198,7 @@
         <h3 id="shootModalTitle">Новая съёмка</h3>
         <button class="btn btn-icon modal-close" data-close="shootModal" type="button" aria-label="Закрыть">✕</button>
       </div>
-      <form id="shootForm" class="modal-body">
+      <div id="shootForm" class="modal-body">
         <input type="hidden" id="fShootId" />
 
         <div class="form-row two-col">
@@ -281,23 +282,31 @@
           <datalist id="contactPresets"></datalist>
         </label>
 
-        <label class="field">
-          <span>Адрес, оборудование, доп. инфо</span>
-          <textarea id="fNotes" rows="2" placeholder="Адрес, петли, комментарии..."></textarea>
-        </label>
+        <div class="field">
+          <span>Оборудование и доп. инфо</span>
+          <div class="preset-pills notes-presets" id="notesPresets">
+            <button type="button" class="pill pill-sm" data-tag="Петли">Петли</button>
+            <button type="button" class="pill pill-sm" data-tag="Штатив">Штатив</button>
+            <button type="button" class="pill pill-sm" data-tag="Свет">Свет</button>
+            <button type="button" class="pill pill-sm" data-tag="Дрон">Дрон</button>
+            <button type="button" class="pill pill-sm" data-tag="ПТС/Эфир">ПТС/Эфир</button>
+          </div>
+          <textarea id="fNotes" rows="2" placeholder="Петли, штатив, комментарии..." autocomplete="off"></textarea>
+        </div>
 
         <div class="modal-footer">
           <div class="footer-left">
             <button id="btnDeleteShoot" class="btn btn-danger hidden" type="button">Удалить</button>
             <button id="btnDuplicateShoot" class="btn btn-secondary btn-sm hidden" type="button" title="Создать копию этой съёмки">Дублировать</button>
             <button id="btnMoveTomorrow" class="btn btn-secondary btn-sm hidden" type="button" title="Перенести на следующий день">Перенести +1д</button>
+            <button id="btnExportIcs" class="btn btn-secondary btn-sm hidden" type="button" title="Добавить съёмку в календарь (.ics)">📅 В календарь</button>
           </div>
           <div class="footer-right">
             <button class="btn btn-ghost" data-close="shootModal" type="button">Отмена</button>
-            <button id="btnSaveShoot" class="btn btn-primary" type="submit">Сохранить</button>
+            <button id="btnSaveShoot" class="btn btn-primary" type="button">Сохранить</button>
           </div>
         </div>
-      </form>
+      </div>
     </div>
   </div>
 
@@ -403,7 +412,7 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="config.js?v=10"></script>
-  <script src="app.js?v=10"></script>
+  <script src="config.js?v=12"></script>
+  <script src="app.js?v=12"></script>
 </body>
 </html>
