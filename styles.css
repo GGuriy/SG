@@ -164,6 +164,8 @@ html, body {
   padding: 0 10px; background: var(--surface); color: var(--text); font-size: 13px; font-family: inherit;
 }
 .filters select { width: auto; max-width: 190px; }
+.btn-refresh { height: 36px; padding: 0 12px; gap: 6px; font-size: 13px; }
+.refresh-ico { font-size: 16px; line-height: 1; font-weight: 700; }
 
 /* Views */
 .view { display: none; }
@@ -213,14 +215,14 @@ html, body {
 /* Shoots Cards */
 .shoots-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 12px; }
 .shoot-card {
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface); border: 1px solid rgba(255, 107, 0, 0.45); border-radius: var(--radius);
   padding: 13px 14px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 8px;
   border-left: 4px solid var(--primary); transition: border-color 0.15s, box-shadow 0.15s; min-width: 0;
 }
-.shoot-card.status-done { border-left-color: var(--success); opacity: 0.88; }
-.shoot-card.status-moved { border-left-color: var(--warn); }
-.shoot-card.status-cancelled { border-left-color: var(--danger); opacity: 0.72; }
-.shoot-card.is-my-shoot { box-shadow: 0 0 0 1px var(--primary), var(--shadow); }
+.shoot-card.status-done { border-color: rgba(34, 197, 94, 0.5); border-left-color: var(--success); opacity: 0.92; }
+.shoot-card.status-moved { border-color: rgba(245, 158, 11, 0.5); border-left-color: var(--warn); }
+.shoot-card.status-cancelled { border-color: rgba(239, 68, 68, 0.45); border-left-color: var(--danger); opacity: 0.76; }
+.shoot-card.is-my-shoot { background: linear-gradient(180deg, rgba(255, 107, 0, 0.04) 0%, var(--surface) 48px); }
 .my-shoot-badge {
   font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
   background: var(--primary-soft); color: var(--primary-soft-text); border: 1px solid rgba(255, 107, 0, 0.3);
@@ -423,9 +425,8 @@ html, body {
   .brand h1 { font-size: 14px; }
   .user-badge { max-width: 130px; font-size: 11px; padding: 2px 8px; }
   .sync-badge { font-size: 11px; padding: 2px 7px; }
-  .topbar-actions { width: 100%; flex-wrap: nowrap; gap: 6px; }
-  .topbar-actions #btnAddAvail { flex: 1; min-width: 0; padding: 7px 10px; font-size: 13px; }
-  .topbar-actions .btn-icon { flex-shrink: 0; width: 36px; height: 36px; }
+  .topbar-actions { width: 100%; flex-wrap: nowrap; justify-content: flex-end; gap: 8px; }
+  .topbar-actions .btn-icon { flex-shrink: 0; width: 38px; height: 38px; }
   .avail-chip { width: 100%; }
 
   /* Hide top tabs on mobile; use bottom nav */
@@ -435,7 +436,9 @@ html, body {
   .filters { width: 100%; display: flex; flex-wrap: wrap; gap: 6px; }
   #btnMyShoots { order: 1; flex: 0 0 auto; height: 38px; padding: 0 11px; }
   .search-wrap { order: 2; flex: 1 1 120px; max-width: none; min-width: 0; }
-  #btnRefresh { order: 3; flex: 0 0 38px; height: 38px; width: 38px; padding: 0; }
+  #btnRefresh { order: 3; flex: 0 0 42px; height: 38px; width: 42px; padding: 0; }
+  .refresh-lbl { display: none; }
+  .refresh-ico { font-size: 19px; }
   #personFilter { order: 4; flex: 1.2 1 46%; width: auto; max-width: none; min-width: 0; }
   #areaFilter { order: 5; flex: 1 1 38%; width: auto; max-width: none; min-width: 0; }
 

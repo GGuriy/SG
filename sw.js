@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sg-journal-v12';
+const CACHE_NAME = 'sg-journal-v13';
 const NETWORK_TIMEOUT_MS = 3500;
 const SHELL_ASSETS = [
   './',

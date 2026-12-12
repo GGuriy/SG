@@ -208,7 +208,7 @@
 
     // Add buttons
     el.btnAddShoot.addEventListener('click', () => openShootModal());
-    el.btnAddAvail.addEventListener('click', () => openAvailModal());
+    if (el.btnAddAvail) el.btnAddAvail.addEventListener('click', () => openAvailModal());
     el.btnAddAvailDay.addEventListener('click', () => openAvailModal(null, state.selectedDateIso));
 
     // Theme & Settings
