@@ -7,6 +7,8 @@
   const STORAGE_THEME_KEY = 'shoot_schedule_theme';
   const STORAGE_TOKEN_KEY = 'shoot_schedule_token_v1';
   const STORAGE_USER_KEY = 'shoot_schedule_user_v1';
+  const STORAGE_NOTIFY_ENABLED_KEY = 'sg_notify_enabled_v1';
+  const STORAGE_NOTIFIED_KEY = 'sg_notified_v1';
   const STATUS_OPTIONS = ['В процессе', 'Выполнена', 'Перенесена', 'Отменена'];
   const REMOTE_AREAS = new Set(['Талнах', 'Кайеркан', 'Оганер', 'Дудинка']);
 
@@ -36,6 +38,7 @@
   };
 
   const el = {};
+  let staffLoginAuto = true;
 
   document.addEventListener('DOMContentLoaded', init);
 
@@ -43,10 +46,12 @@
     cacheDom();
     applyTheme(localStorage.getItem(STORAGE_THEME_KEY) || 'dark');
     bindEvents();
+    syncNotifyButtonUi();
     updateSheetLink();
     loadInitialData();
     bindGlobalUx();
     registerPwa();
+    setInterval(checkUpcomingNotifications, 30000);
   }
 
   function registerPwa() {
@@ -99,7 +104,7 @@
     const ids = [
       'authScreen', 'appShell', 'loginForm', 'loginInput', 'passwordInput', 'loginError', 'btnLoginSubmit',
       'authNoApi', 'btnAuthSettings', 'btnAuthTheme',
-      'userBadge', 'syncBadge', 'sheetLink', 'btnAddAvail', 'btnAddShoot', 'btnTheme', 'btnLogout', 'btnSettings',
+      'userBadge', 'syncBadge', 'sheetLink', 'btnAddAvail', 'btnAddShoot', 'btnNotify', 'btnTheme', 'btnLogout', 'btnSettings',
       'btnMyShoots', 'searchInput', 'personFilter', 'areaFilter', 'btnRefresh',
       'btnPrevDay', 'btnToday', 'btnTomorrow', 'btnNextDay', 'dayPicker', 'dayHumanLabel', 'dayStats',
       'btnCopyDay', 'btnPrintDay',
@@ -107,11 +112,13 @@
       'btnPrevMonth', 'btnThisMonth', 'btnNextMonth', 'monthLabel', 'btnMonthGrid', 'btnMonthList',
       'monthGridWrap', 'monthDayPreview', 'monthListWrap',
       'mobileBottomNav', 'btnMobileAddShoot',
-      'peopleRolePills', 'peoplePeriodSwitch', 'peopleList',
+      'peopleRolePills', 'peoplePeriodSwitch', 'btnAddStaff', 'peopleList',
       'shootModal', 'shootModalTitle', 'shootForm', 'fShootId', 'fDate', 'fTime', 'fTitle', 'fAddress',
       'addressPresets', 'contactPresets',
       'fStatus', 'fArea', 'conflictBox', 'fOperatorsChips', 'fCorrespondentsChips', 'fProducersChips',
-      'fContact', 'fNotes', 'notesPresets', 'btnSaveShoot', 'btnDeleteShoot', 'btnDuplicateShoot', 'btnMoveTomorrow', 'btnExportIcs',
+      'fContact', 'fNotes', 'notesPresets', 'btnSaveShoot', 'btnDeleteShoot', 'btnDuplicateShoot', 'btnMoveTomorrow',
+      'staffModal', 'staffForm', 'fStaffName', 'fStaffRolesChips', 'fStaffCreateAccess', 'staffAccessFields',
+      'fStaffLogin', 'fStaffPassword', 'fStaffIsAdmin', 'btnSaveStaff',
       'availModal', 'availForm', 'fAvailId', 'fAvailDate', 'fAvailPerson', 'fAvailRole', 'fAvailComment',
       'availPresets', 'btnDeleteAvail',
       'settingsModal', 'settingsForm', 'fApiUrl', 'fSheetUrl', 'btnClearLocalApi', 'toast'
@@ -210,8 +217,10 @@
     el.btnAddShoot.addEventListener('click', () => openShootModal());
     if (el.btnAddAvail) el.btnAddAvail.addEventListener('click', () => openAvailModal());
     el.btnAddAvailDay.addEventListener('click', () => openAvailModal(null, state.selectedDateIso));
+    if (el.btnAddStaff) el.btnAddStaff.addEventListener('click', openStaffModal);
 
-    // Theme & Settings
+    // Notifications, Theme & Settings
+    if (el.btnNotify) el.btnNotify.addEventListener('click', toggleNotifications);
     el.btnTheme.addEventListener('click', toggleTheme);
     el.btnSettings.addEventListener('click', openSettingsModal);
     el.settingsForm.addEventListener('submit', saveSettings);
@@ -239,16 +248,6 @@
     el.btnDeleteShoot.addEventListener('click', handleDeleteShoot);
     el.btnDuplicateShoot.addEventListener('click', duplicateCurrentShoot);
     el.btnMoveTomorrow.addEventListener('click', moveCurrentShootNextDay);
-    if (el.btnExportIcs) {
-      el.btnExportIcs.addEventListener('click', () => {
-        const draft = collectShootFormDraft();
-        if (!draft.date || !draft.title) {
-          showToast('Укажите дату и название съёмки');
-          return;
-        }
-        downloadShootIcs(draft);
-      });
-    }
     if (el.notesPresets) {
       el.notesPresets.addEventListener('click', e => {
         const pill = e.target.closest('.pill');
@@ -274,6 +273,38 @@
       else if (state.staff.producers.includes(name)) el.fAvailRole.value = 'Продюсер';
       else setSelectValueSafely(el.fAvailRole, guessRole(name), 'Оператор');
     });
+
+    if (el.fStaffRolesChips) {
+      el.fStaffRolesChips.querySelectorAll('.chip-opt').forEach(btn => {
+        btn.addEventListener('click', () => {
+          btn.classList.toggle('selected');
+        });
+      });
+    }
+    if (el.fStaffCreateAccess) {
+      el.fStaffCreateAccess.addEventListener('change', () => {
+        const on = el.fStaffCreateAccess.checked;
+        if (el.staffAccessFields) el.staffAccessFields.classList.toggle('hidden', !on);
+        if (on && staffLoginAuto && el.fStaffName && el.fStaffLogin) {
+          el.fStaffLogin.value = translitLogin(el.fStaffName.value);
+        }
+      });
+    }
+    if (el.fStaffName) {
+      el.fStaffName.addEventListener('input', () => {
+        if (staffLoginAuto && el.fStaffLogin) {
+          el.fStaffLogin.value = translitLogin(el.fStaffName.value);
+        }
+      });
+    }
+    if (el.fStaffLogin) {
+      el.fStaffLogin.addEventListener('input', () => {
+        staffLoginAuto = false;
+      });
+    }
+    if (el.btnSaveStaff) {
+      el.btnSaveStaff.addEventListener('click', handleSaveStaff);
+    }
   }
 
   // ============================================================================
@@ -331,6 +362,11 @@
     }
   }
 
+  function syncAdminUi() {
+    const isAdmin = Boolean(state.user && state.user.isAdmin === true);
+    if (el.btnAddStaff) el.btnAddStaff.classList.toggle('hidden', !isAdmin);
+  }
+
   function showAppShell() {
     el.authScreen.classList.add('hidden');
     el.appShell.classList.remove('hidden');
@@ -341,6 +377,8 @@
     } else {
       el.userBadge.classList.add('hidden');
     }
+    syncAdminUi();
+    syncNotifyButtonUi();
   }
 
   function clearAuthAndShowLogin(message) {
@@ -349,7 +387,11 @@
     localStorage.removeItem(STORAGE_TOKEN_KEY);
     localStorage.removeItem(STORAGE_USER_KEY);
     localStorage.removeItem(STORAGE_CACHE_KEY);
+    localStorage.removeItem(STORAGE_NOTIFIED_KEY);
     state.user = null;
+    syncAdminUi();
+    resetStaffModalFields();
+    syncNotifyButtonUi();
     state.shoots = [];
     state.availability = [];
     state.staff = { operators: [], correspondents: [], producers: [], all: [] };
@@ -450,6 +492,7 @@
       showAppShell();
       el.dayPicker.value = state.selectedDateIso;
       renderAll();
+      checkUpcomingNotifications();
       setSyncStatus('online', 'Синхронизировано');
     } catch (err) {
       showAuthScreen(err.message || 'Ошибка входа');
@@ -498,6 +541,7 @@
 
     el.dayPicker.value = state.selectedDateIso;
     renderAll();
+    checkUpcomingNotifications();
     fetchRemoteData(false);
   }
 
@@ -527,19 +571,21 @@
       }
       if (!data.ok) throw new Error(data.error || 'Ошибка API');
       state.lastSyncTime = formatNowTime();
-      if (data.notModified) {
-        setSyncStatus('online', 'Синхронизировано');
-        if (showNotification) showToast('У вас актуальные данные');
-        return;
-      }
       if (data.user) {
         state.user = data.user;
         localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(data.user));
         showAppShell();
       }
+      if (data.notModified) {
+        setSyncStatus('online', 'Синхронизировано');
+        checkUpcomingNotifications();
+        if (showNotification) showToast('У вас актуальные данные');
+        return;
+      }
       applySnapshot(data);
       saveCache(data);
       renderAll();
+      checkUpcomingNotifications();
       setSyncStatus('online', 'Синхронизировано');
       if (showNotification) showToast('Данные обновлены');
     } catch (err) {
@@ -558,8 +604,8 @@
 
   function setSavingControlsDisabled(disabled) {
     [
-      el.btnSaveShoot, el.btnDeleteShoot, el.btnDuplicateShoot, el.btnMoveTomorrow, el.btnExportIcs,
-      el.btnDeleteAvail,
+      el.btnSaveShoot, el.btnDeleteShoot, el.btnDuplicateShoot, el.btnMoveTomorrow,
+      el.btnSaveStaff, el.btnDeleteAvail,
       el.availForm ? el.availForm.querySelector('button[type="submit"]') : null,
       el.settingsForm ? el.settingsForm.querySelector('button[type="submit"]') : null
     ].forEach(btn => {
@@ -607,9 +653,15 @@
       if (!data.ok) throw new Error(data.error || 'Ошибка сохранения');
       state.syncSeq++;
       state.lastSyncTime = formatNowTime();
+      if (data.user) {
+        state.user = data.user;
+        localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(data.user));
+        showAppShell();
+      }
       applySnapshot(data);
       saveCache(data);
       renderAll();
+      checkUpcomingNotifications();
       setSyncStatus('online', 'Сохранено');
       return true;
     } catch (err) {
@@ -851,7 +903,6 @@
           ${s.contact ? `<div>Контакт: ${linkifyPhones(esc(s.contact))}</div>` : ''}
         </div>
         <div class="shoot-actions">
-          <button type="button" class="btn btn-ghost btn-sm" data-export-ics="${esc(s.id)}" title="Добавить съёмку в календарь (.ics)">📅 В календарь</button>
           <button type="button" class="btn btn-ghost btn-sm" data-edit-shoot="${esc(s.id)}">Изменить</button>
         </div>
       </article>
@@ -893,14 +944,6 @@
           }
         });
       }
-    });
-
-    container.querySelectorAll('[data-export-ics]').forEach(btn => {
-      btn.addEventListener('click', e => {
-        e.stopPropagation();
-        const s = state.shoots.find(x => x.id === btn.dataset.exportIcs);
-        if (s) downloadShootIcs(s);
-      });
     });
 
     container.querySelectorAll('[data-status-menu-btn]').forEach(btn => {
@@ -1223,7 +1266,6 @@
     el.btnDeleteShoot.classList.toggle('hidden', !isEdit);
     el.btnDuplicateShoot.classList.toggle('hidden', !isEdit);
     el.btnMoveTomorrow.classList.toggle('hidden', !isEdit);
-    if (el.btnExportIcs) el.btnExportIcs.classList.toggle('hidden', !isEdit);
 
     el.fShootId.value = isEdit ? shoot.id : '';
     el.fDate.value = isEdit ? toIsoDate(shoot.date) : (defaultIsoDate || state.selectedDateIso);
@@ -1411,7 +1453,6 @@
     el.btnDeleteShoot.classList.add('hidden');
     el.btnDuplicateShoot.classList.add('hidden');
     el.btnMoveTomorrow.classList.add('hidden');
-    if (el.btnExportIcs) el.btnExportIcs.classList.add('hidden');
     const today = todayIso(0);
     if (!el.fDate.value || el.fDate.value < today) {
       el.fDate.value = state.selectedDateIso >= today ? state.selectedDateIso : today;
@@ -1609,102 +1650,235 @@
   function closeModal(id) {
     const modal = document.getElementById(id);
     if (modal) modal.classList.add('hidden');
+    if (id === 'staffModal' && el.fStaffPassword) {
+      el.fStaffPassword.value = '';
+    }
   }
 
   // ============================================================================
-  // ICS CALENDAR EXPORT (RFC 5545)
+  // STAFF MODAL (ADMIN ONLY)
   // ============================================================================
 
-  function sanitizeIcsText(val) {
-    return String(val || '')
-      .replace(/\\/g, '\\\\')
-      .replace(/\r\n|\r|\n/g, '\\n')
-      .replace(/;/g, '\\;')
-      .replace(/,/g, '\\,');
+  function translitLogin(name) {
+    const trimmed = String(name || '').trim();
+    if (!trimmed) return '';
+    const firstWord = trimmed.split(/\s+/)[0] || '';
+    if (!firstWord) return '';
+    const map = {
+      'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'е': 'e', 'ё': 'e', 'ж': 'zh', 'з': 'z', 'и': 'i', 'й': 'y',
+      'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o', 'п': 'p', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u', 'ф': 'f',
+      'х': 'h', 'ц': 'ts', 'ч': 'ch', 'ш': 'sh', 'щ': 'sch', 'ъ': '', 'ы': 'y', 'ь': '', 'э': 'e', 'ю': 'yu', 'я': 'ya'
+    };
+    return firstWord.toLowerCase().split('').map(ch => (map[ch] !== undefined ? map[ch] : ch)).join('').replace(/[^a-z0-9]/g, '');
   }
 
-  function formatIcsUtcStamp(dateObj) {
-    const y = dateObj.getUTCFullYear();
-    const mo = String(dateObj.getUTCMonth() + 1).padStart(2, '0');
-    const d = String(dateObj.getUTCDate()).padStart(2, '0');
-    const h = String(dateObj.getUTCHours()).padStart(2, '0');
-    const mi = String(dateObj.getUTCMinutes()).padStart(2, '0');
-    const sec = String(dateObj.getUTCSeconds()).padStart(2, '0');
-    return `${y}${mo}${d}T${h}${mi}${sec}Z`;
+  function resetStaffModalFields() {
+    staffLoginAuto = true;
+    if (el.fStaffName) el.fStaffName.value = '';
+    if (el.fStaffLogin) el.fStaffLogin.value = '';
+    if (el.fStaffPassword) el.fStaffPassword.value = '';
+    if (el.fStaffCreateAccess) el.fStaffCreateAccess.checked = false;
+    if (el.fStaffIsAdmin) el.fStaffIsAdmin.checked = false;
+    if (el.staffAccessFields) el.staffAccessFields.classList.add('hidden');
+    if (el.fStaffRolesChips) {
+      el.fStaffRolesChips.querySelectorAll('.chip-opt').forEach(b => b.classList.remove('selected'));
+    }
   }
 
-  function buildShootIcs(s) {
-    const iso = toIsoDate(s.date) || state.selectedDateIso;
-    const parts = iso.split('-').map(Number);
-    const y = parts[0], mo = parts[1], d = parts[2];
-    const iv = parseTimeInterval(s.time);
-    const nowUtc = formatIcsUtcStamp(new Date());
-    const uid = sanitizeIcsText((s.id || (iso + '-' + Date.now())) + '@sg-journal');
+  function openStaffModal() {
+    if (!(state.user && state.user.isAdmin === true)) return;
+    resetStaffModalFields();
+    openModal('staffModal');
+  }
 
-    let dtStartLine = '';
-    let dtEndLine = '';
-    if (iv) {
-      // Norilsk / Krasnoyarsk (UTC+7, no DST) -> UTC Z timestamps
-      const startUtcMs = Date.UTC(y, mo - 1, d, 0, iv.start, 0) - 7 * 3600 * 1000;
-      const endUtcMs = Date.UTC(y, mo - 1, d, 0, iv.end, 0) - 7 * 3600 * 1000;
-      dtStartLine = `DTSTART:${formatIcsUtcStamp(new Date(startUtcMs))}`;
-      dtEndLine = `DTEND:${formatIcsUtcStamp(new Date(endUtcMs))}`;
-    } else {
-      const ymd = `${y}${String(mo).padStart(2, '0')}${String(d).padStart(2, '0')}`;
-      const nextDt = new Date(Date.UTC(y, mo - 1, d + 1));
-      const nextYmd = `${nextDt.getUTCFullYear()}${String(nextDt.getUTCMonth() + 1).padStart(2, '0')}${String(nextDt.getUTCDate()).padStart(2, '0')}`;
-      dtStartLine = `DTSTART;VALUE=DATE:${ymd}`;
-      dtEndLine = `DTEND;VALUE=DATE:${nextYmd}`;
+  async function handleSaveStaff() {
+    if (!(state.user && state.user.isAdmin === true)) {
+      showToast('Добавлять сотрудников могут только администраторы');
+      return;
+    }
+    const name = el.fStaffName ? el.fStaffName.value.trim() : '';
+    if (!name) {
+      if (el.fStaffName) el.fStaffName.focus();
+      showToast('Укажите ФИО сотрудника');
+      return;
+    }
+    const roles = el.fStaffRolesChips
+      ? Array.from(el.fStaffRolesChips.querySelectorAll('.chip-opt.selected')).map(b => b.dataset.role).filter(Boolean)
+      : [];
+    if (roles.length === 0) {
+      showToast('Выберите хотя бы одну роль');
+      return;
+    }
+    const createAccess = Boolean(el.fStaffCreateAccess && el.fStaffCreateAccess.checked);
+    const login = createAccess && el.fStaffLogin ? el.fStaffLogin.value.trim().toLowerCase() : '';
+    const password = createAccess && el.fStaffPassword ? el.fStaffPassword.value : '';
+    const isAdmin = Boolean(createAccess && el.fStaffIsAdmin && el.fStaffIsAdmin.checked);
+
+    if (createAccess) {
+      if (!login) {
+        if (el.fStaffLogin) el.fStaffLogin.focus();
+        showToast('Укажите логин для входа');
+        return;
+      }
+      if (!password) {
+        if (el.fStaffPassword) el.fStaffPassword.focus();
+        showToast('Укажите пароль / PIN для входа');
+        return;
+      }
     }
 
-    const locationParts = [s.area, s.address].filter(Boolean).join(', ');
-    const descParts = [];
-    if (s.operator) descParts.push(`Оператор: ${s.operator}`);
-    if (s.correspondent) descParts.push(`Корреспондент: ${s.correspondent}`);
-    if (s.producer) descParts.push(`Продюсер: ${s.producer}`);
-    if (s.contact) descParts.push(`Контакт: ${s.contact}`);
-    if (s.notes) descParts.push(`Примечание: ${s.notes}`);
+    const payloadData = { name, roles, role: roles[0], createAccess };
+    if (createAccess) {
+      payloadData.login = login;
+      payloadData.password = password;
+      payloadData.isAdmin = isAdmin;
+    }
 
-    const lines = [
-      'BEGIN:VCALENDAR',
-      'VERSION:2.0',
-      'PRODID:-//TK Severny Gorod//Shoot Schedule//RU',
-      'CALSCALE:GREGORIAN',
-      'BEGIN:VEVENT',
-      `UID:${uid}`,
-      `DTSTAMP:${nowUtc}`,
-      dtStartLine,
-      dtEndLine,
-      `SUMMARY:${sanitizeIcsText(s.title || 'Съёмка')}`
-    ];
-    if (locationParts) lines.push(`LOCATION:${sanitizeIcsText(locationParts)}`);
-    if (descParts.length) lines.push(`DESCRIPTION:${sanitizeIcsText(descParts.join('\n'))}`);
-    lines.push(
-      'BEGIN:VALARM',
-      'TRIGGER:-PT30M',
-      'ACTION:DISPLAY',
-      `DESCRIPTION:${sanitizeIcsText('Напоминание о съёмке: ' + (s.title || 'Съёмка'))}`,
-      'END:VALARM',
-      'END:VEVENT',
-      'END:VCALENDAR'
-    );
-    return lines.join('\r\n') + '\r\n';
+    const ok = await postApi('addStaff', { data: payloadData });
+    if (ok) {
+      if (el.fStaffPassword) el.fStaffPassword.value = '';
+      closeModal('staffModal');
+      showToast('Сотрудник добавлен');
+    }
   }
 
-  function downloadShootIcs(s) {
-    const ics = buildShootIcs(s);
-    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    const iso = toIsoDate(s.date) || state.selectedDateIso;
-    const safeSlug = String(s.title || 'shoot').replace(/[^\p{L}\p{N}_-]+/gu, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'shoot';
-    a.href = url;
-    a.download = `${iso}_${safeSlug}.ics`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast('Файл .ics скачан для календаря');
+  // ============================================================================
+  // BROWSER NOTIFICATIONS (30 MIN BEFORE SHOOT)
+  // ============================================================================
+
+  function syncNotifyButtonUi() {
+    if (!el.btnNotify) return;
+    const supported = typeof window !== 'undefined' && 'Notification' in window;
+    const enabled = supported &&
+      localStorage.getItem(STORAGE_NOTIFY_ENABLED_KEY) === '1' &&
+      Notification.permission === 'granted';
+    el.btnNotify.classList.toggle('active', enabled);
+    el.btnNotify.setAttribute('aria-pressed', String(enabled));
+    el.btnNotify.title = enabled
+      ? 'Уведомления о съёмках (вкл)'
+      : 'Уведомления о съёмках (выкл)';
+  }
+
+  async function toggleNotifications() {
+    if (!('Notification' in window)) {
+      showToast('Браузер не поддерживает уведомления');
+      return;
+    }
+    const isEnabled = localStorage.getItem(STORAGE_NOTIFY_ENABLED_KEY) === '1' &&
+      Notification.permission === 'granted';
+    if (isEnabled) {
+      localStorage.setItem(STORAGE_NOTIFY_ENABLED_KEY, '0');
+      syncNotifyButtonUi();
+      showToast('Уведомления выключены');
+      return;
+    }
+    if (Notification.permission === 'denied') {
+      localStorage.setItem(STORAGE_NOTIFY_ENABLED_KEY, '0');
+      syncNotifyButtonUi();
+      showToast('Уведомления заблокированы в браузере');
+      return;
+    }
+    if (Notification.permission === 'default') {
+      let perm = 'default';
+      try {
+        perm = await Notification.requestPermission();
+      } catch (_) {
+        perm = 'denied';
+      }
+      if (perm !== 'granted') {
+        localStorage.setItem(STORAGE_NOTIFY_ENABLED_KEY, '0');
+        syncNotifyButtonUi();
+        showToast('Разрешение на уведомления не выдано');
+        return;
+      }
+    }
+    localStorage.setItem(STORAGE_NOTIFY_ENABLED_KEY, '1');
+    syncNotifyButtonUi();
+    showToast('Уведомления за 30 мин до съёмки включены');
+    checkUpcomingNotifications();
+  }
+
+  function loadNotifiedCache(todayRuStr) {
+    let parsed = {};
+    try {
+      const raw = localStorage.getItem(STORAGE_NOTIFIED_KEY);
+      if (raw) {
+        const obj = JSON.parse(raw);
+        if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+          parsed = obj;
+        }
+      }
+    } catch (_) {
+      parsed = {};
+    }
+    const prefix = String(todayRuStr || '') + '_';
+    const cleaned = {};
+    let pruned = false;
+    Object.keys(parsed).forEach(k => {
+      if (k.startsWith(prefix)) cleaned[k] = parsed[k];
+      else pruned = true;
+    });
+    if (pruned) saveNotifiedCache(cleaned);
+    return cleaned;
+  }
+
+  function saveNotifiedCache(map) {
+    try {
+      localStorage.setItem(STORAGE_NOTIFIED_KEY, JSON.stringify(map || {}));
+    } catch (_) {}
+  }
+
+  function checkUpcomingNotifications() {
+    if (!getToken() || !state.user || !state.user.name) return;
+    if (localStorage.getItem(STORAGE_NOTIFY_ENABLED_KEY) !== '1') return;
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+
+    const todayStr = todayRu(0);
+    const now = new Date();
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+    const notified = loadNotifiedCache(todayStr);
+
+    state.shoots.forEach(s => {
+      if (!s || s.date !== todayStr) return;
+      if (s.status === 'Выполнена' || s.status === 'Отменена') return;
+      const crew = [...splitNames(s.operator), ...splitNames(s.correspondent), ...splitNames(s.producer)];
+      if (!crew.includes(state.user.name)) return;
+      const startMin = parseMinutes(s.time);
+      if (startMin === null) return;
+      const diffMin = startMin - nowMin;
+      if (diffMin > 0 && diffMin <= 30) {
+        const key = `${s.date}_${s.id}_${s.time || ''}`;
+        if (!notified[key]) {
+          notified[key] = Date.now();
+          saveNotifiedCache(notified);
+          sendBrowserNotification(s, diffMin);
+        }
+      }
+    });
+  }
+
+  async function sendBrowserNotification(shoot, diffMin) {
+    const title = `Съёмка в ${shoot.time} (через ${diffMin} мин)`;
+    const loc = shoot.address ? ' · ' + shoot.address : (shoot.area ? ' · ' + shoot.area : '');
+    const body = `${shoot.title || 'Съёмка'}${loc}`;
+    const options = {
+      body,
+      tag: `sg-shoot-${shoot.id}`,
+      icon: 'icon.svg'
+    };
+    try {
+      if ('serviceWorker' in navigator) {
+        const reg = (await navigator.serviceWorker.getRegistration('./')) ||
+          (await navigator.serviceWorker.getRegistration());
+        if (reg && reg.active && typeof reg.showNotification === 'function') {
+          await reg.showNotification(title, options);
+          return;
+        }
+      }
+    } catch (_) {}
+    try {
+      new Notification(title, options);
+    } catch (_) {}
   }
 
   // ============================================================================
@@ -1886,4 +2060,17 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => el.toast.classList.add('hidden'), 2600);
   }
+
+  window.__SG_GET_STATE__ = function () {
+    if (!getToken() || !state.user) return null;
+    return {
+      selectedYear: state.selectedYear,
+      selectedMonth: state.selectedMonth,
+      shoots: state.shoots.slice(),
+      availability: state.availability.slice(),
+      staff: state.staff,
+      user: state.user
+    };
+  };
+  window.__SG_TOAST__ = showToast;
 })();

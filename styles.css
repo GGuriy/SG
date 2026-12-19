@@ -70,7 +70,7 @@ html, body {
 .is-saving #btnDeleteShoot,
 .is-saving #btnDuplicateShoot,
 .is-saving #btnMoveTomorrow,
-.is-saving #btnExportIcs,
+.is-saving #btnSaveStaff,
 .is-saving #btnDeleteAvail,
 .is-saving .status-btn,
 .is-saving .status-menu-item {
@@ -134,6 +134,7 @@ html, body {
 .btn:active { transform: translateY(1px); }
 .btn-sm { padding: 6px 10px; font-size: 13px; border-radius: 8px; }
 .btn-icon { width: 34px; height: 34px; padding: 0; background: var(--surface-2); border-color: var(--border); color: var(--text); }
+#btnNotify.active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-soft-text); }
 .btn-primary { background: var(--primary); color: #fff; }
 .btn-primary:hover { background: var(--primary-hover); }
 .btn-secondary { background: var(--surface); border-color: var(--border); color: var(--text); }
@@ -222,7 +223,6 @@ html, body {
 .shoot-card.status-done { border-color: rgba(34, 197, 94, 0.5); border-left-color: var(--success); opacity: 0.92; }
 .shoot-card.status-moved { border-color: rgba(245, 158, 11, 0.5); border-left-color: var(--warn); }
 .shoot-card.status-cancelled { border-color: rgba(239, 68, 68, 0.45); border-left-color: var(--danger); opacity: 0.76; }
-.shoot-card.is-my-shoot { background: linear-gradient(180deg, rgba(255, 107, 0, 0.04) 0%, var(--surface) 48px); }
 .my-shoot-badge {
   font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
   background: var(--primary-soft); color: var(--primary-soft-text); border: 1px solid rgba(255, 107, 0, 0.3);
@@ -324,6 +324,7 @@ html, body {
 }
 
 /* People View */
+.people-toolbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .role-pills, .preset-pills { display: flex; flex-wrap: wrap; gap: 6px; }
 .pill {
   border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
@@ -365,6 +366,21 @@ html, body {
   max-height: 92dvh; display: flex; flex-direction: column; box-shadow: 0 20px 40px rgba(0,0,0,0.45);
 }
 .modal-sm { max-width: 460px; }
+.modal-lg { max-width: 820px; }
+
+.checkbox-field {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 14px; font-weight: 600; color: var(--text); cursor: pointer; user-select: none;
+}
+.checkbox-field input[type="checkbox"] {
+  width: 17px; height: 17px; accent-color: var(--primary); cursor: pointer; margin: 0; flex-shrink: 0;
+}
+.staff-access-fields {
+  display: flex; flex-direction: column; gap: 10px; padding: 12px;
+  border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border);
+}
+.staff-access-fields .field input { background: var(--surface); }
+
 .modal-header {
   display: flex; align-items: center; justify-content: space-between; padding: 14px 16px;
   border-bottom: 1px solid var(--border);
@@ -457,6 +473,7 @@ html, body {
   .role-pills { flex-wrap: nowrap; overflow-x: auto; width: 100%; padding-bottom: 2px; scrollbar-width: none; }
   .role-pills::-webkit-scrollbar { display: none; }
   .role-pills .pill { flex-shrink: 0; }
+  .people-toolbar-right { width: 100%; justify-content: flex-end; }
   .view-switch { width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
 
   .form-row.two-col { grid-template-columns: 1fr; }

@@ -20,7 +20,7 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=13" />
+  <link rel="stylesheet" href="styles.css?v=16" />
 </head>
 <body>
   <!-- AUTH SCREEN (blocks all data until logged in) -->
@@ -76,6 +76,7 @@
       <div class="topbar-actions">
         <a id="sheetLink" class="btn btn-ghost hide-xs" href="#" target="_blank" rel="noopener">Таблица ↗</a>
         <button id="btnAddShoot" class="btn btn-primary hide-xs" type="button">+ Съёмка</button>
+        <button id="btnNotify" class="btn btn-icon" type="button" title="Уведомления о съёмках (выкл)" aria-label="Уведомления о съёмках" aria-pressed="false">🔔</button>
         <button id="btnTheme" class="btn btn-icon" type="button" title="Сменить тему" aria-label="Сменить тему">☀️</button>
         <button id="btnLogout" class="btn btn-icon" type="button" title="Выйти из профиля" aria-label="Выйти">⎋</button>
         <button id="btnSettings" class="btn btn-icon" type="button" title="Настройки подключения" aria-label="Настройки">⚙</button>
@@ -162,6 +163,7 @@
           <div class="view-switch">
             <button id="btnMonthGrid" class="btn btn-sm btn-secondary active" type="button">Календарь</button>
             <button id="btnMonthList" class="btn btn-sm btn-secondary" type="button">Список</button>
+            <button id="btnOpenReport" class="btn btn-sm btn-primary" type="button" title="Скачать отчёт за месяц (.docx)">📄 Отчёт .docx</button>
           </div>
         </div>
 
@@ -179,10 +181,13 @@
             <button class="pill" data-role="Корреспондент" type="button">Корреспонденты</button>
             <button class="pill" data-role="Продюсер" type="button">Продюсеры</button>
           </div>
-          <div class="view-switch" id="peoplePeriodSwitch">
-            <button class="btn btn-sm btn-secondary active" data-period="day" type="button">Выбранный день</button>
-            <button class="btn btn-sm btn-secondary" data-period="week" type="button">7 дней</button>
-            <button class="btn btn-sm btn-secondary" data-period="month" type="button">Месяц</button>
+          <div class="people-toolbar-right">
+            <div class="view-switch" id="peoplePeriodSwitch">
+              <button class="btn btn-sm btn-secondary active" data-period="day" type="button">Выбранный день</button>
+              <button class="btn btn-sm btn-secondary" data-period="week" type="button">7 дней</button>
+              <button class="btn btn-sm btn-secondary" data-period="month" type="button">Месяц</button>
+            </div>
+            <button id="btnAddStaff" class="btn btn-primary btn-sm hidden" type="button">+ Сотрудник</button>
           </div>
         </div>
         <div id="peopleList" class="people-grid"></div>
@@ -298,7 +303,6 @@
             <button id="btnDeleteShoot" class="btn btn-danger hidden" type="button">Удалить</button>
             <button id="btnDuplicateShoot" class="btn btn-secondary btn-sm hidden" type="button" title="Создать копию этой съёмки">Дублировать</button>
             <button id="btnMoveTomorrow" class="btn btn-secondary btn-sm hidden" type="button" title="Перенести на следующий день">Перенести +1д</button>
-            <button id="btnExportIcs" class="btn btn-secondary btn-sm hidden" type="button" title="Добавить съёмку в календарь (.ics)">📅 В календарь</button>
           </div>
           <div class="footer-right">
             <button class="btn btn-ghost" data-close="shootModal" type="button">Отмена</button>
@@ -390,6 +394,59 @@
     </div>
   </div>
 
+  <!-- MODAL: ADD STAFF (ADMIN ONLY) -->
+  <div id="staffModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="staffModalTitle">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3 id="staffModalTitle">Добавить сотрудника</h3>
+        <button class="btn btn-icon modal-close" data-close="staffModal" type="button" aria-label="Закрыть">✕</button>
+      </div>
+      <div id="staffForm" class="modal-body">
+        <label class="field">
+          <span>ФИО *</span>
+          <input id="fStaffName" type="text" required autocomplete="off" placeholder="Например: Иванов Иван" />
+        </label>
+
+        <div class="field">
+          <span>Роли (можно выбрать несколько) *</span>
+          <div id="fStaffRolesChips" class="chip-picker">
+            <button type="button" class="chip-opt" data-role="Оператор">Оператор</button>
+            <button type="button" class="chip-opt" data-role="Корреспондент">Корреспондент</button>
+            <button type="button" class="chip-opt" data-role="Продюсер">Продюсер</button>
+          </div>
+        </div>
+
+        <label class="checkbox-field">
+          <input id="fStaffCreateAccess" type="checkbox" />
+          <span>Создать профиль для входа на сайт</span>
+        </label>
+
+        <div id="staffAccessFields" class="staff-access-fields hidden">
+          <label class="field">
+            <span>Логин</span>
+            <input id="fStaffLogin" type="text" autocomplete="off" placeholder="ivanov" />
+          </label>
+          <label class="field">
+            <span>Пароль / PIN</span>
+            <input id="fStaffPassword" type="password" autocomplete="new-password" placeholder="••••" />
+          </label>
+          <label class="checkbox-field">
+            <input id="fStaffIsAdmin" type="checkbox" />
+            <span>Права администратора</span>
+          </label>
+        </div>
+
+        <div class="modal-footer">
+          <div class="footer-left"></div>
+          <div class="footer-right">
+            <button class="btn btn-ghost" data-close="staffModal" type="button">Отмена</button>
+            <button id="btnSaveStaff" class="btn btn-primary" type="button">Добавить</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- MOBILE BOTTOM NAV -->
   <nav id="mobileBottomNav" class="mobile-bottom-nav hidden" aria-label="Мобильная навигация">
     <button class="mb-nav-btn active" data-tab="day" type="button">
@@ -411,7 +468,8 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="config.js?v=13"></script>
-  <script src="app.js?v=13"></script>
+  <script src="config.js?v=16"></script>
+  <script src="app.js?v=16"></script>
+  <script src="report.js?v=16"></script>
 </body>
 </html>

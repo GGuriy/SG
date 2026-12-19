@@ -1,11 +1,12 @@
-const CACHE_NAME = 'sg-journal-v13';
+const CACHE_NAME = 'sg-journal-v16';
 const NETWORK_TIMEOUT_MS = 3500;
 const SHELL_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=12',
-  './app.js?v=12',
-  './config.js?v=12',
+  './styles.css?v=16',
+  './app.js?v=16',
+  './report.js?v=16',
+  './config.js?v=16',
   './icon.svg',
   './manifest.webmanifest'
 ];
@@ -61,6 +62,21 @@ self.addEventListener('fetch', event => {
       return winner || cached;
     } catch (_) {
       return cached;
+    }
+  })());
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const scopeUrl = (self.registration && self.registration.scope) ? self.registration.scope : './';
+  event.waitUntil((async () => {
+    const clientList = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const target = clientList.find(c => c.url && c.url.startsWith(scopeUrl)) || clientList[0];
+    if (target && typeof target.focus === 'function') {
+      return target.focus();
+    }
+    if (clients.openWindow) {
+      return clients.openWindow(scopeUrl);
     }
   })());
 });
